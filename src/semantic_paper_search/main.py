@@ -7,8 +7,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from semantic_paper_search.database import get_db
+from semantic_paper_search.search.routes import router as search_router
 
 app = FastAPI(title="Semantic Paper Search")
+app.include_router(search_router)
 
 
 def run() -> None:

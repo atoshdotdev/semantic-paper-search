@@ -1,17 +1,13 @@
 import hashlib
-import os
 from pathlib import Path
-from uuid import uuid4
 
 import numpy as np
 import pytest
-from sqlalchemy import create_engine, select, text
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.schema import CreateSchema, DropSchema
+from sqlalchemy import select
 
 from semantic_paper_search.embeddings import DIMENSIONS, EncodedDocuments
 from semantic_paper_search.ingestion.pipeline import import_snapshot, reindex
-from semantic_paper_search.models import Base, IngestionRun, Paper, PaperEmbeddingMiniLM
+from semantic_paper_search.models import IngestionRun, Paper, PaperEmbeddingMiniLM
 
 FIXTURE = Path(__file__).parent / "fixtures" / "arxiv.jsonl"
 
@@ -33,35 +29,6 @@ class TestEncoder:
         for index, document in enumerate(documents):
             vectors[index, hashlib.sha256(document.encode()).digest()[0]] = 1
         return EncodedDocuments(vectors, 0)
-
-
-@pytest.fixture
-def database():
-    url = os.environ.get("INGESTION_TEST_DATABASE_URL")
-    if not url:
-        pytest.skip(
-            "set INGESTION_TEST_DATABASE_URL to a PostgreSQL database with pgvector"
-        )
-    schema = f"ingestion_test_{uuid4().hex}"
-    admin = create_engine(url)
-    with admin.begin() as connection:
-        connection.execute(
-            text("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
-        )
-        connection.execute(CreateSchema(schema))
-    engine = create_engine(
-        url, connect_args={"options": f"-csearch_path={schema},public"}
-    )
-    try:
-        # The public schema supplies pgvector. Create local tables even if it
-        # already has tables of the same name.
-        Base.metadata.create_all(engine, checkfirst=False)
-        yield sessionmaker(engine)
-    finally:
-        engine.dispose()
-        with admin.begin() as connection:
-            connection.execute(DropSchema(schema, cascade=True))
-        admin.dispose()
 
 
 def ingest(database, encoder, source: Path = FIXTURE) -> dict:

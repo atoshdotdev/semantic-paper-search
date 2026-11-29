@@ -64,6 +64,14 @@ class Paper(Base):
 
 class PaperEmbeddingMiniLM(Base):
     __tablename__ = "paper_embeddings_minilm"
+    __table_args__ = (
+        Index(
+            "ix_paper_embeddings_minilm_cosine",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )
 
     paper_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True

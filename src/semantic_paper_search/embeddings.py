@@ -3,6 +3,7 @@ import os
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
+from threading import Lock
 from typing import Protocol
 
 import numpy as np
@@ -45,6 +46,10 @@ class MiniLMEncoder:
     model_revision = MODEL_REVISION
     preprocessing_version = PREPROCESSING_VERSION
 
+    def __init__(self, *, local_files_only: bool = False) -> None:
+        self._local_files_only = local_files_only
+        self._load_lock = Lock()
+
     @cached_property
     def _tokenizer(self) -> Tokenizer:
         tokenizer = Tokenizer.from_file(str(self._download("tokenizer.json")))
@@ -69,14 +74,20 @@ class MiniLMEncoder:
         cache = Path(os.environ.get("HF_HOME", ".cache/huggingface")) / "hub"
         return Path(
             hf_hub_download(
-                MODEL_ID, filename, revision=self.model_revision, cache_dir=cache
+                MODEL_ID,
+                filename,
+                revision=self.model_revision,
+                cache_dir=cache,
+                local_files_only=self._local_files_only,
             )
         )
 
     def encode_documents(self, documents: list[str]) -> EncodedDocuments:
         if not documents:
             return EncodedDocuments(np.empty((0, DIMENSIONS), dtype=np.float32), 0)
-        encoded = self._tokenizer.encode_batch(documents)
+        with self._load_lock:
+            tokenizer, model = self._tokenizer, self._session
+        encoded = tokenizer.encode_batch(documents)
         masks = np.asarray([item.attention_mask for item in encoded], dtype=np.int64)
         feed = {
             "input_ids": np.asarray([item.ids for item in encoded], dtype=np.int64),
@@ -85,8 +96,8 @@ class MiniLMEncoder:
                 [item.type_ids for item in encoded], dtype=np.int64
             ),
         }
-        inputs = {item.name: feed[item.name] for item in self._session.get_inputs()}
-        (tokens, *_) = self._session.run(None, inputs)
+        inputs = {item.name: feed[item.name] for item in model.get_inputs()}
+        (tokens, *_) = model.run(None, inputs)
         if not isinstance(tokens, np.ndarray):
             raise TypeError("MiniLM did not return a dense token tensor")
         mask = masks[..., None].astype(np.float32)

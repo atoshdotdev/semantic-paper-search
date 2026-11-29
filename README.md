@@ -35,4 +35,8 @@ docker compose exec app paper-corpus import data/arxiv-v314.jsonl --limit 1000
 docker compose exec app paper-corpus import data/arxiv-v314.jsonl --limit 10000
 ```
 
-The import streams JSONL in snapshot order and writes one transaction per batch. Reruns reuse current embeddings. See [the corpus notes](docs/corpus.md) for selection rules, full import and reindex commands, and verification results. Search is planned.
+The import streams JSONL in snapshot order and writes one transaction per batch. Reruns reuse current embeddings. See [the corpus notes](docs/corpus.md) for selection rules, full import and reindex commands, and verification results.
+
+## Search
+
+The API supports keyword, semantic, and hybrid retrieval, recent papers, and similar papers. Try the endpoints in [the local API docs](http://localhost:8000/docs). See [the retrieval notes](docs/search.md) for query examples, ranking rules, and the exact versus HNSW comparison.
