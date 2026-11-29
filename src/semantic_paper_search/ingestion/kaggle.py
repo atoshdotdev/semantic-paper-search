@@ -1,0 +1,199 @@
+import json
+import re
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, time
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+from pydantic import BaseModel
+
+DEFAULT_CATEGORIES = frozenset(
+    {"cs.AI", "cs.CL", "cs.CV", "cs.DB", "cs.IR", "cs.LG", "cs.SE"}
+)
+ARXIV_ID = re.compile(r"(?:\d{4}\.\d{4,5}|[a-zA-Z.-]+/\d{7})", re.ASCII)
+CATEGORY = re.compile(r"[a-z][a-z-]*(?:\.[a-zA-Z][a-zA-Z-]*)?", re.ASCII)
+VERSION = re.compile(r"v[1-9]\d{0,5}", re.ASCII)
+MAX_LINE_BYTES = 2 * 1024 * 1024
+SOURCE_FIELDS = (
+    "id",
+    "submitter",
+    "authors",
+    "title",
+    "comments",
+    "journal-ref",
+    "doi",
+    "report-no",
+    "categories",
+    "license",
+    "abstract",
+    "versions",
+    "update_date",
+    "authors_parsed",
+)
+
+
+class Author(BaseModel):
+    family: str | None = None
+    given: str = ""
+    suffix: str = ""
+    display_name: str | None = None
+
+
+class Version(BaseModel):
+    version: str
+    created: datetime
+
+
+class NormalizedPaper(BaseModel):
+    arxiv_id: str
+    title: str
+    abstract: str
+    authors: list[Author]
+    categories: list[str]
+    primary_category: str
+    submitted_at: datetime
+    source_updated_at: datetime | None
+    doi: str | None
+    journal_ref: str | None
+    license: str | None
+    versions: list[Version]
+
+
+class InvalidRecord(ValueError):
+    """A row cannot be represented as a normalized paper."""
+
+
+def clean_text(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    # PostgreSQL text rejects NUL. Keep scientific notation, Unicode and TeX intact.
+    return " ".join(
+        value.encode("utf-8", "replace").decode().replace("\x00", " ").split()
+    )
+
+
+def normalize(row: dict) -> NormalizedPaper:
+    arxiv_id = clean_text(row.get("id"))
+    if not ARXIV_ID.fullmatch(arxiv_id):
+        raise InvalidRecord("invalid_id")
+    title = clean_text(row.get("title"))
+    abstract = clean_text(row.get("abstract"))
+    if not title:
+        raise InvalidRecord("missing_title")
+    if not abstract:
+        raise InvalidRecord("missing_abstract")
+    categories = list(dict.fromkeys(clean_text(row.get("categories")).split()))
+    if not categories or not all(CATEGORY.fullmatch(code) for code in categories):
+        raise InvalidRecord("invalid_categories")
+
+    versions = {}
+    raw_versions = row.get("versions")
+    for item in raw_versions if isinstance(raw_versions, list) else []:
+        if not isinstance(item, dict):
+            continue
+        version = clean_text(item.get("version"))
+        if not VERSION.fullmatch(version):
+            continue
+        try:
+            created = parsedate_to_datetime(clean_text(item.get("created")))
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=UTC)
+            versions[version] = Version(
+                version=version, created=created.astimezone(UTC)
+            )
+        except (ValueError, OverflowError):
+            continue
+    if "v1" not in versions:
+        raise InvalidRecord("missing_or_invalid_first_submission")
+
+    authors = []
+    raw_authors = row.get("authors_parsed")
+    if isinstance(raw_authors, list):
+        for item in raw_authors:
+            if isinstance(item, list) and item and (family := clean_text(item[0])):
+                _, given, suffix = (item + ["", ""])[:3]
+                authors.append(
+                    Author(
+                        family=family,
+                        given=clean_text(given),
+                        suffix=clean_text(suffix),
+                    )
+                )
+    if not authors and (display := clean_text(row.get("authors"))):
+        authors.append(Author(display_name=display))
+
+    updated = clean_text(row.get("update_date"))
+    try:
+        source_updated_at = datetime.combine(date.fromisoformat(updated), time.min, UTC)
+    except ValueError:
+        source_updated_at = None
+
+    return NormalizedPaper(
+        arxiv_id=arxiv_id,
+        title=title,
+        abstract=abstract,
+        authors=authors,
+        categories=categories,
+        primary_category=categories[0],
+        submitted_at=versions["v1"].created,
+        source_updated_at=source_updated_at,
+        doi=clean_text(row.get("doi")) or None,
+        journal_ref=clean_text(row.get("journal-ref")) or None,
+        license=clean_text(row.get("license")) or None,
+        versions=sorted(versions.values(), key=lambda item: int(item.version[1:])),
+    )
+
+
+@dataclass
+class ScanCounts:
+    rows: int = 0
+    filtered: int = 0
+    rejected: Counter[str] = field(default_factory=Counter)
+    missing: Counter[str] = field(
+        default_factory=lambda: Counter(dict.fromkeys(SOURCE_FIELDS, 0))
+    )
+
+
+def iter_papers(
+    path: Path,
+    categories: frozenset[str],
+    counts: ScanCounts,
+    *,
+    collect_missing: bool = False,
+) -> Iterator[NormalizedPaper]:
+    with path.open("rb") as rows:
+        while line := rows.readline(MAX_LINE_BYTES + 1):
+            counts.rows += 1
+            if len(line) > MAX_LINE_BYTES:
+                while line and not line.endswith(b"\n"):
+                    line = rows.readline(MAX_LINE_BYTES + 1)
+                counts.rejected["line_too_large"] += 1
+                continue
+            try:
+                row = json.loads(line)
+            except (ValueError, RecursionError):
+                counts.rejected["invalid_json"] += 1
+                continue
+            if not isinstance(row, dict):
+                counts.rejected["invalid_json_object"] += 1
+                continue
+            if collect_missing:
+                for key in SOURCE_FIELDS:
+                    value = row.get(key)
+                    if (
+                        value is None
+                        or value == []
+                        or (isinstance(value, str) and not value.strip())
+                    ):
+                        counts.missing[key] += 1
+            if categories and not categories.intersection(
+                clean_text(row.get("categories")).split()
+            ):
+                counts.filtered += 1
+                continue
+            try:
+                yield normalize(row)
+            except InvalidRecord as error:
+                counts.rejected[str(error)] += 1

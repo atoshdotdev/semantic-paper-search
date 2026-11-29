@@ -1,0 +1,6 @@
+{"id":"0704.0001","submitter":"A. Researcher","authors":"A. Researcher","title":" A   short\n paper on $E=mc^2$ ","comments":null,"journal-ref":null,"doi":null,"report-no":null,"categories":"hep-ph cs.LG","license":null,"abstract":" An abstract with\nmathematical notation. ","versions":[{"version":"v1","created":"Mon, 2 Apr 2007 19:18:42 GMT"},{"version":"v2","created":"Tue, 3 Apr 2007 19:18:42 GMT"}],"update_date":"2008-11-26","authors_parsed":[["Researcher","A.",""]]}
+{"id":"cs/0601001","authors":"B. Lee","title":"A retrieval method","categories":"cs.IR cs.AI","abstract":"A second abstract.","versions":[{"version":"v1","created":"Mon, 2 Jan 2006 10:00:00 GMT"}],"update_date":"2006-01-03"}
+{"id":"0704.0003","title":"Filtered physics paper","categories":"physics.acc-ph","abstract":"A physics abstract.","versions":[{"version":"v1","created":"Mon, 2 Apr 2007 09:00:00 GMT"}]}
+{"id":"0704.0004","title":"Missing abstract","categories":"cs.LG","abstract":"   ","versions":[{"version":"v1","created":"Mon, 2 Apr 2007 09:00:00 GMT"}]}
+{"id":"0704.0005","title":"Missing history","categories":"cs.AI","abstract":"An otherwise valid abstract."}
+invalid JSON

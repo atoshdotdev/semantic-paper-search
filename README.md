@@ -10,6 +10,7 @@ From the repository root, copy the local settings and start both containers with
 
 ```sh
 cp .env.example .env
+mkdir -p data
 docker compose up --build --watch
 ```
 
@@ -22,3 +23,16 @@ docker compose exec app pytest
 docker compose exec app ruff check .
 docker compose exec app ruff format --check .
 ```
+
+## Build the corpus
+
+Download and explore the pinned snapshot on the host, then import into the running stack:
+
+```sh
+uv run --locked paper-corpus snapshot --version 314
+uv run --locked paper-corpus explore data/arxiv-v314.jsonl
+docker compose exec app paper-corpus import data/arxiv-v314.jsonl --limit 1000
+docker compose exec app paper-corpus import data/arxiv-v314.jsonl --limit 10000
+```
+
+The import streams JSONL in snapshot order and writes one transaction per batch. Reruns reuse current embeddings. See [the corpus notes](docs/corpus.md) for selection rules, full import and reindex commands, and verification results. Search is planned.

@@ -10,10 +10,14 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.14",
     "fastapi[standard]>=0.165.0",
+    "huggingface-hub>=0.30",
+    "numpy>=2.2",
+    "onnxruntime>=1.20",
     "pgvector>=0.4",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.8",
     "sqlalchemy>=2.0",
+    "tokenizers>=0.21",
 ]
 
 [dependency-groups]
@@ -24,6 +28,7 @@ dev = [
 
 [project.scripts]
 semantic-paper-search = "semantic_paper_search.main:run"
+paper-corpus = "semantic_paper_search.ingestion.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13.0"]

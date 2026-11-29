@@ -28,6 +28,9 @@ services:
       POSTGRES_PORT: "5432"
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data:ro
+      - model_cache:/app/.cache/huggingface
     healthcheck:
       test:
         - CMD
@@ -64,3 +67,4 @@ services:
 
 volumes:
   pg_data:
+  model_cache:
