@@ -1,0 +1,39 @@
+[project]
+name = "semantic-paper-search"
+version = "0.1.0"
+description = "Local keyword, semantic, and hybrid search for arXiv papers"
+readme = "README.md"
+authors = [
+    { name = "Andrej Tosheski", email = "atosheski123@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.14",
+    "fastapi[standard]>=0.165.0",
+    "pgvector>=0.4",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.8",
+    "sqlalchemy>=2.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.11",
+]
+
+[project.scripts]
+semantic-paper-search = "semantic_paper_search.main:run"
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+
+[tool.ruff.lint]
+extend-select = ["I"]
