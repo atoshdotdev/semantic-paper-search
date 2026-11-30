@@ -1,11 +1,14 @@
 import json
+import logging
 import re
 from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
 from email.utils import parsedate_to_datetime
+from heapq import nsmallest
 from pathlib import Path
+from typing import BinaryIO
 
 from pydantic import BaseModel
 
@@ -32,6 +35,7 @@ SOURCE_FIELDS = (
     "update_date",
     "authors_parsed",
 )
+log = logging.getLogger(__name__)
 
 
 class Author(BaseModel):
@@ -164,36 +168,73 @@ def iter_papers(
     collect_missing: bool = False,
 ) -> Iterator[NormalizedPaper]:
     with path.open("rb") as rows:
-        while line := rows.readline(MAX_LINE_BYTES + 1):
-            counts.rows += 1
-            if len(line) > MAX_LINE_BYTES:
-                while line and not line.endswith(b"\n"):
-                    line = rows.readline(MAX_LINE_BYTES + 1)
-                counts.rejected["line_too_large"] += 1
-                continue
-            try:
-                row = json.loads(line)
-            except (ValueError, RecursionError):
-                counts.rejected["invalid_json"] += 1
-                continue
-            if not isinstance(row, dict):
-                counts.rejected["invalid_json_object"] += 1
-                continue
-            if collect_missing:
-                for key in SOURCE_FIELDS:
-                    value = row.get(key)
-                    if (
-                        value is None
-                        or value == []
-                        or (isinstance(value, str) and not value.strip())
-                    ):
-                        counts.missing[key] += 1
-            if categories and not categories.intersection(
-                clean_text(row.get("categories")).split()
-            ):
-                counts.filtered += 1
-                continue
-            try:
-                yield normalize(row)
-            except InvalidRecord as error:
-                counts.rejected[str(error)] += 1
+        for _, paper in scan_papers(rows, categories, counts, collect_missing):
+            yield paper
+
+
+def scan_papers(
+    rows: BinaryIO,
+    categories: frozenset[str],
+    counts: ScanCounts,
+    collect_missing: bool = False,
+) -> Iterator[tuple[int, NormalizedPaper]]:
+    while line := rows.readline(MAX_LINE_BYTES + 1):
+        counts.rows += 1
+        if len(line) > MAX_LINE_BYTES:
+            while line and not line.endswith(b"\n"):
+                line = rows.readline(MAX_LINE_BYTES + 1)
+            counts.rejected["line_too_large"] += 1
+            continue
+        try:
+            row = json.loads(line)
+        except (ValueError, RecursionError):
+            counts.rejected["invalid_json"] += 1
+            continue
+        if not isinstance(row, dict):
+            counts.rejected["invalid_json_object"] += 1
+            continue
+        if collect_missing:
+            for key in SOURCE_FIELDS:
+                value = row.get(key)
+                if (
+                    value is None
+                    or value == []
+                    or (isinstance(value, str) and not value.strip())
+                ):
+                    counts.missing[key] += 1
+        if categories and not categories.intersection(
+            clean_text(row.get("categories")).split()
+        ):
+            counts.filtered += 1
+            continue
+        try:
+            yield rows.tell() - len(line), normalize(row)
+        except InvalidRecord as error:
+            counts.rejected[str(error)] += 1
+
+
+def newest_papers(
+    path: Path, categories: frozenset[str], counts: ScanCounts, limit: int
+) -> Iterator[NormalizedPaper]:
+    log.info("Scanning the snapshot to select the %s newest eligible papers", limit)
+    with path.open("rb") as rows:
+        selected = nsmallest(limit, submission_positions(rows, categories, counts))
+        log.info("Scanned %s rows. Selected %s papers.", counts.rows, len(selected))
+        for _, arxiv_id, offset in selected:
+            rows.seek(offset)
+            paper = normalize(json.loads(rows.readline(MAX_LINE_BYTES + 1)))
+            if paper.arxiv_id != arxiv_id:
+                raise ValueError("snapshot changed during newest-first selection")
+            yield paper
+
+
+def submission_positions(
+    rows: BinaryIO, categories: frozenset[str], counts: ScanCounts
+) -> Iterator[tuple[float, str, int]]:
+    next_progress = 500_000
+    for offset, paper in scan_papers(rows, categories, counts):
+        if counts.rows >= next_progress:
+            log.info("Scanned %s snapshot rows", counts.rows)
+            next_progress = counts.rows + 500_000
+        # Keep offsets in the heap so memory does not scale with abstract length.
+        yield -paper.submitted_at.timestamp(), paper.arxiv_id, offset

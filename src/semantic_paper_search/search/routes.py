@@ -5,7 +5,7 @@ from huggingface_hub.errors import LocalEntryNotFoundError
 from sqlalchemy.orm import Session
 
 from semantic_paper_search.database import get_db
-from semantic_paper_search.embeddings import MiniLMEncoder
+from semantic_paper_search.embeddings import search_encoder as encoder
 from semantic_paper_search.search.schemas import (
     SearchFilters,
     SearchPage,
@@ -14,7 +14,6 @@ from semantic_paper_search.search.schemas import (
 from semantic_paper_search.search.service import search, similar_papers
 
 router = APIRouter(prefix="/api", tags=["search"])
-encoder = MiniLMEncoder(local_files_only=True)
 
 
 @router.get("/search")

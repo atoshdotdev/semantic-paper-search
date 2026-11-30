@@ -1,0 +1,24 @@
+{% from "partials/icons.html" import icon %}
+{% macro paper_card(paper, heading='h3') %}
+  {% set paper_url = url_for('paper_detail', paper_id=paper.id) %}
+  {% set author_line = paper.authors | author_names(5) %}
+  <article class="paper-card">
+    <{{ heading }} class="paper-title"><a href="{{ paper_url }}">{{ paper.title }}</a></{{ heading }}>
+    {% if author_line %}<p class="authors">{{ author_line }}</p>{% else %}<p class="authors">Authors unavailable</p>{% endif %}
+    <div class="paper-meta">
+      <time datetime="{{ paper.submitted_at.date().isoformat() }}">{{ paper.submitted_at | display_date }}</time>
+      <div class="tags" aria-label="Categories">
+        {% for code in paper.categories[:4] %}
+          <a href="{{ url_for('web_search').include_query_params(categories=code) }}">{{ code | category_label }}</a>
+        {% endfor %}
+        {% if paper.categories | length > 4 %}<span>+{{ paper.categories | length - 4 }}</span>{% endif %}
+      </div>
+    </div>
+    <p class="paper-preview">{{ paper.abstract | preview }}</p>
+    <div class="paper-links">
+      <a href="https://arxiv.org/abs/{{ paper.arxiv_id | url_path }}">arXiv {{ icon('external-link') }}</a>
+      <a href="https://arxiv.org/pdf/{{ paper.arxiv_id | url_path }}">PDF {{ icon('external-link') }}</a>
+      <a href="{{ url_for('web_similar', paper_id=paper.id) }}">Similar papers</a>
+    </div>
+  </article>
+{% endmacro %}

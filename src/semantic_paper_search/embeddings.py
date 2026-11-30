@@ -117,3 +117,6 @@ class MiniLMEncoder:
 
     def encode_query(self, query: str) -> np.ndarray:
         return self.encode_documents([" ".join(query.split())]).vectors[0]
+
+
+search_encoder = MiniLMEncoder(local_files_only=True)

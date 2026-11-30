@@ -1,0 +1,19 @@
+{% if fragment %}<title>{{ title }} · Semantic Paper Search</title>{% endif %}
+{% from "partials/paper_card.html" import paper_card with context %}
+<div class="section-heading similar-heading">
+  <h1>Similar papers</h1>
+</div>
+<p class="similar-source">
+  Related to
+  <a href="{{ url_for('paper_detail', paper_id=paper.id) }}"
+    >{{ paper.title }}</a
+  >
+</p>
+<p class="request-indicator" role="status">Loading similar papers…</p>
+{% if results.results %}
+<div class="paper-list">
+  {% for hit in results.results %}{{ paper_card(hit.paper, 'h2') }}{% endfor %}
+</div>
+{% else %}
+<p class="notice">No similar papers are available for this record.</p>
+{% endif %} {% include "partials/pagination.html" %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %} {% block content %}
+<section class="narrow error-page">
+  <h1>{{ title }}</h1>
+  <p>{{ problem[1] }}</p>
+  <a class="button" href="{{ url_for('home') }}">Return to search</a>
+</section>
+{% endblock %}

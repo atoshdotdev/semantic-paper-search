@@ -6,12 +6,17 @@ from datetime import UTC, datetime
 from itertools import batched, islice
 from pathlib import Path
 from time import perf_counter
+from typing import Literal
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from semantic_paper_search.embeddings import DocumentEncoder
-from semantic_paper_search.ingestion.kaggle import ScanCounts, iter_papers
+from semantic_paper_search.ingestion.kaggle import (
+    ScanCounts,
+    iter_papers,
+    newest_papers,
+)
 from semantic_paper_search.ingestion.repository import (
     BatchResult,
     reindex_batch,
@@ -81,11 +86,18 @@ def import_snapshot(
     categories: frozenset[str],
     limit: int | None,
     batch_size: int,
+    order: Literal["snapshot", "newest"] = "snapshot",
 ) -> dict:
+    if order == "newest" and limit is None:
+        raise ValueError("newest-first import requires a paper limit")
     started = perf_counter()
     counts, scan = RunCounts(), ScanCounts()
     with record_run(make_session, "kaggle_import", str(path), counts) as run_id:
-        selected = islice(iter_papers(path, categories, scan), limit)
+        selected = (
+            newest_papers(path, categories, scan, limit)
+            if order == "newest" and limit is not None
+            else islice(iter_papers(path, categories, scan), limit)
+        )
         for batch in batched(selected, batch_size):
             try:
                 with make_session.begin() as session:
@@ -97,6 +109,7 @@ def import_snapshot(
     return {
         **run_report(make_session, run_id, counts, encoder, started),
         "rows_read": scan.rows,
+        "order": order,
         "category_filter": sorted(categories),
         "filtered": scan.filtered,
         "rejected_by_reason": dict(scan.rejected),

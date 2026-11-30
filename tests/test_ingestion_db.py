@@ -146,3 +146,26 @@ def test_import_repairs_missing_vector(database) -> None:
 
     assert report["updated"] == report["embedded"] == report["skipped"] == 1
     assert len(stored(database, "0704.0001").embedding) == DIMENSIONS
+
+
+def test_newest_import_embeds_the_most_recent_submission(database, tmp_path) -> None:
+    source = tmp_path / "newest.jsonl"
+    source.write_text(
+        FIXTURE.read_text().replace(
+            "Mon, 2 Jan 2006 10:00:00 GMT", "Fri, 2 Jan 2009 10:00:00 GMT"
+        )
+    )
+    report = import_snapshot(
+        database,
+        TestEncoder(),
+        source,
+        categories=frozenset(),
+        limit=1,
+        batch_size=64,
+        order="newest",
+    )
+
+    assert report["order"] == "newest" and report["rows_read"] == 6
+    assert report["inserted"] == report["embedded"] == 1
+    with database() as session:
+        assert session.scalars(select(Paper.arxiv_id)).one() == "cs/0601001"

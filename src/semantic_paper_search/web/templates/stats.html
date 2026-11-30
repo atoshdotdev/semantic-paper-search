@@ -1,0 +1,54 @@
+{% extends "base.html" %} {% block content %}
+<section class="stats-page">
+  <h1>Index stats</h1>
+  <dl class="stats-metrics">
+    <div class="metric">
+      <dt>Indexed papers</dt>
+      <dd>{{ "{:,}".format(indexed) }}</dd>
+    </div>
+    <div class="metric">
+      <dt>Active papers</dt>
+      <dd>{{ "{:,}".format(active) }}</dd>
+    </div>
+    <div class="metric">
+      <dt>Embedding model</dt>
+      <dd class="model">{{ model_id }}</dd>
+    </div>
+    <div class="metric">
+      <dt>Last successful sync</dt>
+      <dd class="model">
+        {% if last_sync %}{{ last_sync | display_date }}{% else %}Never synced{%
+        endif %}
+      </dd>
+    </div>
+  </dl>
+  <section class="category-section" aria-labelledby="categories-heading">
+    <h2 id="categories-heading">Categories</h2>
+    {% if categories %}
+    <table class="category-table">
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          <th scope="col">Active papers</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for code, count in categories %}
+        <tr>
+          <th scope="row">
+            <a
+              href="{{ url_for('web_search').include_query_params(categories=code) }}"
+              >{{ code | category_label }}</a
+            >
+          </th>
+          <td>{{ "{:,}".format(count) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="notice">No categories have been indexed yet.</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

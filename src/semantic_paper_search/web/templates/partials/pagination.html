@@ -1,0 +1,32 @@
+{% from "partials/icons.html" import icon %}
+{% if links.previous or links.next %}
+<nav class="pagination" aria-label="Pagination">
+  {% if links.previous %}
+  <a
+    href="{{ links.previous }}"
+    hx-get="{{ links.previous }}"
+    hx-target="#search-workspace"
+    hx-push-url="true"
+    hx-swap="innerHTML show:top"
+    hx-sync="#search-workspace:replace"
+    hx-indicator="#search-workspace"
+    rel="prev"
+    >{{ icon('arrow-left') }} Previous</a
+  >
+  {% endif %}
+  <span aria-current="page">Page {{ results.page }}</span>
+  {% if links.next %}
+  <a
+    href="{{ links.next }}"
+    hx-get="{{ links.next }}"
+    hx-target="#search-workspace"
+    hx-push-url="true"
+    hx-swap="innerHTML show:top"
+    hx-sync="#search-workspace:replace"
+    hx-indicator="#search-workspace"
+    rel="next"
+    >Next {{ icon('arrow-right') }}</a
+  >
+  {% endif %}
+</nav>
+{% endif %}

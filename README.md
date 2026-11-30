@@ -35,8 +35,16 @@ docker compose exec app paper-corpus import data/arxiv-v314.jsonl --limit 1000
 docker compose exec app paper-corpus import data/arxiv-v314.jsonl --limit 10000
 ```
 
-The import streams JSONL in snapshot order and writes one transaction per batch. Reruns reuse current embeddings. See [the corpus notes](docs/corpus.md) for selection rules, full import and reindex commands, and verification results.
+The default import streams JSONL in snapshot order and writes one transaction per batch. Reruns reuse current embeddings. To index the newest 50,000 submissions across all categories:
+
+```sh
+docker compose exec app paper-corpus import data/arxiv-v314.jsonl --all-categories --order newest --limit 50000
+```
+
+See [the corpus notes](docs/corpus.md) for selection rules, full import and reindex commands, and verification results.
 
 ## Search
 
-The API supports keyword, semantic, and hybrid retrieval, recent papers, and similar papers. Try the endpoints in [the local API docs](http://localhost:8000/docs). See [the retrieval notes](docs/search.md) for query examples, ranking rules, and the exact versus HNSW comparison.
+Open [Semantic Paper Search](http://localhost:8000/) to browse recent papers, search and filter the index, read abstracts, and explore similar papers. [Index stats](http://localhost:8000/stats) shows corpus and sync status. Search state lives in the URL so searches can be shared or reopened.
+
+The [API docs](http://localhost:8000/docs) and [retrieval notes](docs/search.md) describe the available modes and the exact versus HNSW comparison.

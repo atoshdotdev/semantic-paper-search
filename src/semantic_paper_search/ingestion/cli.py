@@ -55,6 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
     limit = ingestion.add_mutually_exclusive_group()
     limit.add_argument("--limit", type=positive, default=1000)
     limit.add_argument("--all", action="store_true", help="Import every eligible paper")
+    ingestion.add_argument(
+        "--order",
+        choices=("snapshot", "newest"),
+        default="snapshot",
+        help="Select newest submissions first, or follow the snapshot file order",
+    )
     ingestion.add_argument("--batch-size", type=batch_size, default=64)
 
     reindex = commands.add_parser(
@@ -86,6 +92,8 @@ def main() -> None:
         if args.command == "explore":
             report = explore(args.snapshot, categories, args.limit)
         else:
+            if args.all and args.order == "newest":
+                parser.error("--order newest requires a limited import; use --limit")
             if not args.category and not args.all_categories:
                 categories = DEFAULT_CATEGORIES
             report = run_import(args, categories)
@@ -110,6 +118,7 @@ def run_import(args: argparse.Namespace, categories: frozenset[str]) -> dict:
         categories=categories,
         limit=None if args.all else args.limit,
         batch_size=args.batch_size,
+        order=args.order,
     )
 
 

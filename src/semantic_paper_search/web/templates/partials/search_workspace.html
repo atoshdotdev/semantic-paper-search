@@ -1,0 +1,119 @@
+{% if fragment %}<title>{{ title }} · Semantic Paper Search</title>{% endif %}
+{% from "partials/paper_card.html" import paper_card with context %}
+{% from "partials/icons.html" import icon %}
+{% set search_url = url_for('web_search') %}
+<div class="search-grid">
+  <form
+    id="search-form"
+    class="search-bar workspace-search"
+    role="search"
+    action="{{ search_url }}"
+    method="get"
+    hx-get="{{ search_url }}"
+    hx-target="#search-workspace"
+    hx-swap="innerHTML show:top"
+    hx-push-url="true"
+    hx-sync="#search-workspace:replace"
+    hx-indicator="#search-workspace"
+  >
+    <label class="sr-only" for="query">Search papers</label>
+    <input
+      id="query"
+      type="search"
+      name="query"
+      maxlength="500"
+      value="{{ form.query }}"
+      placeholder="Search titles and abstracts"
+    />
+    <input type="hidden" name="page_size" value="{{ form.page_size }}" />
+    <button class="button" type="submit">{{ icon('search') }} Search</button>
+  </form>
+  <aside class="filters" aria-labelledby="filters-heading">
+    <h2 id="filters-heading">Filters</h2>
+    <div class="field">
+      <label for="mode">Search mode</label>
+      <div class="select-control">
+        <select id="mode" name="mode" form="search-form">
+          {% for value, label in [('hybrid', 'Hybrid'), ('keyword', 'Keyword'), ('semantic', 'Semantic')] %}
+            <option value="{{ value }}"{% if form.mode == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {{ icon('chevron-down') }}
+      </div>
+    </div>
+    {% include "partials/category_picker.html" %}
+    <fieldset class="date-filter">
+      <legend>Submission date</legend>
+      <div class="field">
+        <label for="date-from">From</label
+        ><input
+          id="date-from"
+          type="date"
+          name="date_from"
+          form="search-form"
+          value="{{ form.date_from or '' }}"
+        />
+      </div>
+      <div class="field">
+        <label for="date-to">To</label
+        ><input
+          id="date-to"
+          type="date"
+          name="date_to"
+          form="search-form"
+          value="{{ form.date_to or '' }}"
+        />
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="sort">Sort by</label>
+      <div class="select-control">
+        <select id="sort" name="sort" form="search-form">
+          {% for value, label in [('relevance', 'Relevance'), ('newest', 'Newest first'), ('oldest', 'Oldest first')] %}
+            <option value="{{ value }}"{% if form.sort == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {{ icon('chevron-down') }}
+      </div>
+    </div>
+    <div class="filter-actions">
+      <button class="button button-secondary" type="submit" form="search-form">
+        Apply filters
+      </button>
+      <a
+        href="{{ clear_url }}"
+        hx-get="{{ clear_url }}"
+        hx-target="#search-workspace"
+        hx-swap="innerHTML show:top"
+        hx-push-url="true"
+        hx-sync="#search-workspace:replace"
+        hx-indicator="#search-workspace"
+        >Clear filters</a
+      >
+    </div>
+  </aside>
+  <section class="results" aria-labelledby="results-heading">
+    <div class="section-heading results-heading">
+      <h1 id="results-heading">{{ title }}</h1>
+      {% if results and results.results %}
+      <p>
+        {{ results.results | length }} shown{% if form.query %} · {{
+        results.mode | capitalize }}{% endif %}
+      </p>
+      {% endif %}
+    </div>
+    <p class="request-indicator" role="status">Searching papers…</p>
+    {% if problem %} {% include "partials/problem.html" %} {% elif
+    results.results %}
+    <div class="paper-list">
+      {% for hit in results.results %}{{ paper_card(hit.paper, 'h2') }}{% endfor
+      %}
+    </div>
+    {% else %}
+    <div class="notice">
+      <h2>No papers found</h2>
+      <p>Try a different query or broaden your filters.</p>
+    </div>
+    {% endif %} {% include "partials/pagination.html" %}
+  </section>
+</div>

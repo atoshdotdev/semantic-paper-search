@@ -35,6 +35,8 @@ docker compose exec app paper-corpus reindex --limit 64 --force
 
 `--all` removes the paper limit and `--all-categories` removes the category filter. Reindex normally processes only missing or stale vectors for active papers. Use repeatable `--id` for a specific set, or `--limit` to cap the work. `--force` also replaces current vectors and requires an ID or limit. Reports include elapsed time, table and index storage, and the fraction of newly embedded documents truncated by the model.
 
+For a bounded newest-first import, use `--order newest --limit 50000`. This scans the whole file before embedding and ranks papers by first submission date, with arXiv ID breaking ties. Add `--all-categories` to select across all disciplines. The limit counts the selected papers, including any whose embeddings are already present. The database total includes papers from earlier imports.
+
 Embeddings use the CPU ONNX export of [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) at revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. The encoder uses attention-masked mean pooling followed by unit normalization. It caps input at 256 tokens, including special tokens, and stores 384 dimensions. PostgreSQL retains the complete normalized abstract.
 
 ## Verified milestone

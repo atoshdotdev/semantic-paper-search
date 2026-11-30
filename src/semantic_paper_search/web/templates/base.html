@@ -1,0 +1,36 @@
+{% from "partials/icons.html" import icon -%}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if title %}{{ title }} · {% endif %}Semantic Paper Search</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  <meta name="htmx-config" content='{"historyRestoreAsHxRequest":false,"reportValidityOfForms":true,"includeIndicatorStyles":false,"allowScriptTags":false,"allowEval":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422|503|404","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+  <script defer src="{{ url_for('static', path='htmx-2.0.11.min.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="{{ url_for('home') }}" class="brand">
+        <span class="brand-mark">{{ icon('file-text') }}</span>
+        <span>Semantic Paper Search</span>
+      </a>
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="{{ url_for('web_search') }}"{% if request.url.path in ('/', '/search') %} aria-current="page"{% endif %}>Search</a>
+        <a href="{{ url_for('stats') }}"{% if request.url.path == '/stats' %} aria-current="page"{% endif %}>Index stats</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell main-content" id="main-content" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>Semantic Paper Search</span>
+      <a href="https://arxiv.org/">Source: arXiv {{ icon('external-link') }}</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -7,6 +7,7 @@ from semantic_paper_search.ingestion.kaggle import (
     DEFAULT_CATEGORIES,
     ScanCounts,
     iter_papers,
+    newest_papers,
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "arxiv.jsonl"
@@ -46,3 +47,30 @@ def test_limit_counts_valid_records_in_snapshot_order() -> None:
 
     assert report["rows_read"] == 1
     assert report["category_counts"] == {"hep-ph": 1, "cs.LG": 1}
+
+
+def test_newest_selection_scans_past_early_records_and_reports_invalid_rows() -> None:
+    counts = ScanCounts()
+    selected = list(newest_papers(FIXTURE, frozenset(), counts, 2))
+
+    assert [paper.arxiv_id for paper in selected] == ["0704.0001", "0704.0003"]
+    assert selected[0].submitted_at > selected[1].submitted_at
+    assert counts.rows == 6
+    assert counts.rejected["missing_or_invalid_first_submission"] == 1
+
+
+def test_newest_selection_applies_category_filter_and_breaks_ties_by_id(
+    tmp_path,
+) -> None:
+    source = FIXTURE.read_text().splitlines()
+    third = source[2].replace("09:00:00", "19:18:42")
+    tied = tmp_path / "tied.jsonl"
+    tied.write_text("\n".join((third, source[1], source[0])) + "\n")
+
+    selected = list(newest_papers(tied, frozenset(), ScanCounts(), 1))
+    assert [paper.arxiv_id for paper in selected] == ["0704.0001"]
+
+    counts = ScanCounts()
+    filtered = list(newest_papers(tied, frozenset({"cs.IR"}), counts, 1))
+    assert [paper.arxiv_id for paper in filtered] == ["cs/0601001"]
+    assert counts.filtered == 2

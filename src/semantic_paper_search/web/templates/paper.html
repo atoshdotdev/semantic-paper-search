@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon %}
+{% block content %}
+<article class="narrow detail">
+  <p class="paper-id">arXiv:{{ paper.arxiv_id }}</p>
+  <h1>{{ paper.title }}</h1>
+  {% set author_line = paper.authors | author_names %}
+  <p class="detail-authors">{{ author_line or 'Authors unavailable' }}</p>
+  <div class="tags detail-tags" aria-label="Categories">
+    {% for code in paper.categories %}
+    <a href="{{ url_for('web_search').include_query_params(categories=code) }}"
+      >{{ code | category_label }}</a
+    >
+    {% endfor %}
+  </div>
+  <div class="detail-actions">
+    <a
+      class="button"
+      href="https://arxiv.org/pdf/{{ paper.arxiv_id | url_path }}"
+      >Open PDF {{ icon('external-link') }}</a
+    >
+    <a
+      class="button button-secondary"
+      href="https://arxiv.org/abs/{{ paper.arxiv_id | url_path }}"
+      >View on arXiv {{ icon('external-link') }}</a
+    >
+    <a
+      class="button button-secondary"
+      href="{{ url_for('web_similar', paper_id=paper.id) }}"
+      >Similar papers</a
+    >
+  </div>
+  <section class="detail-abstract" aria-labelledby="abstract-heading">
+    <h2 id="abstract-heading">Abstract</h2>
+    <p>{{ paper.abstract }}</p>
+  </section>
+  <dl class="detail-metadata">
+    <div>
+      <dt>Submitted</dt>
+      <dd>
+        <time datetime="{{ paper.submitted_at.date().isoformat() }}"
+          >{{ paper.submitted_at | display_date }}</time
+        >
+      </dd>
+    </div>
+    {% if paper.source_updated_at %}
+    <div>
+      <dt>Last updated</dt>
+      <dd>
+        <time datetime="{{ paper.source_updated_at.date().isoformat() }}"
+          >{{ paper.source_updated_at | display_date }}</time
+        >
+      </dd>
+    </div>
+    {% endif %} {% if paper.doi %}
+    <div>
+      <dt>DOI</dt>
+      <dd>
+        <a href="https://doi.org/{{ paper.doi | url_path }}">{{ paper.doi }}</a>
+      </dd>
+    </div>
+    {% endif %} {% if paper.journal_ref %}
+    <div>
+      <dt>Journal reference</dt>
+      <dd>{{ paper.journal_ref }}</dd>
+    </div>
+    {% endif %}
+  </dl>
+</article>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "partials/paper_card.html" import paper_card with context %}
+{% from "partials/icons.html" import icon %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-heading">
+  <h1 id="hero-heading">Explore the arXiv literature</h1>
+  <p>Find research by topic, exact phrase, or the idea you have in mind.</p>
+  <form
+    class="search-bar hero-search"
+    role="search"
+    action="{{ url_for('web_search') }}"
+    method="get"
+  >
+    <label class="sr-only" for="home-query">Search papers</label>
+    <input
+      type="search"
+      id="home-query"
+      name="query"
+      maxlength="500"
+      placeholder="Search papers"
+    />
+    <button class="button" type="submit">{{ icon('search') }} Search</button>
+  </form>
+  <nav class="category-shortcuts" aria-label="Browse by category">
+    {% for code in category_links %}
+    <a href="{{ url_for('web_search').include_query_params(categories=code) }}"
+      >{{ code | category_label }}</a
+    >
+    {% endfor %}
+  </nav>
+</section>
+<section class="home-recent" aria-labelledby="recent-heading">
+  <div class="section-heading">
+    <h2 id="recent-heading">Recent papers</h2>
+    <a href="{{ url_for('web_search') }}"
+      >Browse recent papers {{ icon('arrow-right') }}</a
+    >
+  </div>
+  {% if problem %} {% include "partials/problem.html" %} {% elif recent.results
+  %}
+  <div class="paper-list">
+    {% for hit in recent.results %}{{ paper_card(hit.paper) }}{% endfor %}
+  </div>
+  {% else %}
+  <p class="notice">Papers will appear here after the index is populated.</p>
+  {% endif %}
+</section>
+{% endblock %}

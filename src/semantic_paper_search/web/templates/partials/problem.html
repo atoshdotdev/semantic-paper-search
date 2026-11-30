@@ -1,0 +1,12 @@
+<div class="notice notice-error" role="alert">
+  {% if problem %}
+  <h2>{{ problem[0] }}</h2>
+  <p>{{ problem[1] }}</p>
+  {% endif %} {% if errors %}
+  <ul>
+    {% for error in errors %}
+    <li>{{ error }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
