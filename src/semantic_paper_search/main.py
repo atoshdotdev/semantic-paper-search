@@ -10,12 +10,14 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from semantic_paper_search.database import get_db
+from semantic_paper_search.graphrag.routes import router as graphrag_router
 from semantic_paper_search.search.routes import router as search_router
 from semantic_paper_search.web.views import NOT_FOUND, WEB_DIR, render_problem
 from semantic_paper_search.web.views import router as web_router
 
 app = FastAPI(title="Semantic Paper Search")
 app.include_router(search_router)
+app.include_router(graphrag_router)
 app.include_router(web_router)
 app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
 
