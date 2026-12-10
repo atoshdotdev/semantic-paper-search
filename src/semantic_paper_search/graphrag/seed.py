@@ -135,6 +135,11 @@ CONSTRAINTS = [
     f"FOR (n:{label}) REQUIRE n.{key} IS UNIQUE"
     for label, key in UNIQUE_KEYS
 ]
+# Word search over titles and abstracts, used by the retriever.
+CREATE_FULLTEXT_INDEX = (
+    "CREATE FULLTEXT INDEX publication_text IF NOT EXISTS "
+    "FOR (p:Publication) ON EACH [p.title, p.abstract]"
+)
 
 MERGE_PUBLICATIONS = """
 UNWIND $rows AS row
@@ -226,6 +231,7 @@ def load_graph(driver: Driver, papers: list[dict[str, Any]]) -> dict[str, int]:
     """Write the papers with MERGE, so running the seed twice creates no duplicates."""
     rows = graph_rows(papers)
     for constraint in CONSTRAINTS:
+        driver.execute_query(CREATE_FULLTEXT_INDEX)
         driver.execute_query(constraint)
     driver.execute_query(MERGE_PUBLICATIONS, rows=rows["publications"])
     driver.execute_query(MERGE_AUTHORSHIPS, rows=rows["authorships"])
