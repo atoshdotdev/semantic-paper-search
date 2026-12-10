@@ -14,3 +14,4 @@ class GraphRAGSettings(BaseSettings):
     ollama_model: str = "qwen3:8b"
     status_timeout: float = 3.0
     openalex_api_key: SecretStr = SecretStr("")
+    llm_timeout: float = 120.0
