@@ -13,3 +13,4 @@ class GraphRAGSettings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:8b"
     status_timeout: float = 3.0
+    openalex_api_key: SecretStr = SecretStr("")
