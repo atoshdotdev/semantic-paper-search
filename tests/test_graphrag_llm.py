@@ -2,9 +2,10 @@ import json
 
 import httpx
 import pytest
+from pydantic import BaseModel
 
 from semantic_paper_search.graphrag.config import GraphRAGSettings
-from semantic_paper_search.graphrag.llm import LLMError, chat
+from semantic_paper_search.graphrag.llm import LLMError, chat, chat_json
 
 SETTINGS = GraphRAGSettings(
     _env_file=None, ollama_url="http://ollama.test", ollama_model="qwen3:8b"
@@ -56,3 +57,30 @@ def test_chat_raises_llm_error_when_ollama_is_down() -> None:
 
     with pytest.raises(LLMError):
         chat(client(refuse), SETTINGS, "system", "user")
+
+
+class Answer(BaseModel):
+    answer: str
+    sufficient_data: bool
+
+
+def test_chat_json_asks_for_the_schema_and_parses_the_reply() -> None:
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        content = json.dumps({"answer": "A graph.", "sufficient_data": True})
+        return httpx.Response(200, json={"message": {"content": content}})
+
+    reply = chat_json(client(handler), SETTINGS, "system", "user", Answer)
+
+    assert reply == Answer(answer="A graph.", sufficient_data=True)
+    assert sent[0]["format"] == Answer.model_json_schema()
+
+
+def test_chat_json_raises_llm_error_on_json_in_the_wrong_shape() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"message": {"content": '{"answer": 1}'}})
+
+    with pytest.raises(LLMError):
+        chat_json(client(handler), SETTINGS, "system", "user", Answer)
