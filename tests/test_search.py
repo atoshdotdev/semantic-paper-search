@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from semantic_paper_search.database import get_db
 from semantic_paper_search.embeddings import DIMENSIONS
 from semantic_paper_search.main import app
-from semantic_paper_search.models import Paper, PaperEmbeddingMiniLM
+from semantic_paper_search.models import Paper
 from semantic_paper_search.search import routes
 from semantic_paper_search.search.repository import Candidate
 from semantic_paper_search.search.schemas import SearchFilters, SearchRequest
@@ -34,7 +34,7 @@ class FakeEncoder:
 
 
 @pytest.fixture
-def corpus(database):
+def corpus(database, graph):
     rows = [
         (
             1,
@@ -96,20 +96,28 @@ def corpus(database):
                     active=paper_id != 4,
                 )
             )
-        session.flush()
-        for paper_id, _, _, _, _, components in rows:
-            if components is not None:
-                session.add(
-                    PaperEmbeddingMiniLM(
-                        paper_id=paper_id,
-                        embedding=vector(*components),
-                        model_revision="old"
-                        if paper_id == 7
-                        else FakeEncoder.model_revision,
-                        preprocessing_version=FakeEncoder.preprocessing_version,
-                        content_hash="stale" if paper_id == 5 else f"hash-{paper_id}",
-                    )
-                )
+    graph.execute_query(
+        """
+        UNWIND $rows AS row CREATE (p:Publication) SET p = row
+        """,
+        rows=[
+            {
+                "arxiv_id": f"2405.{paper_id:05d}",
+                "active": True,
+                "embedding": vector(*components).tolist(),
+                "model_revision": "old"
+                if paper_id == 7
+                else FakeEncoder.model_revision,
+                "preprocessing_version": FakeEncoder.preprocessing_version,
+                "content_hash": "stale" if paper_id == 5 else f"hash-{paper_id}",
+                "embedding_content_hash": "stale"
+                if paper_id == 5
+                else f"hash-{paper_id}",
+            }
+            for paper_id, *_, components in rows
+            if components is not None
+        ],
+    )
     return database
 
 
@@ -261,3 +269,34 @@ def test_api_returns_filtered_results_and_not_found(corpus, monkeypatch) -> None
     assert response.status_code == 200
     assert [hit["paper"]["id"] for hit in response.json()["results"]] == [2]
     assert client.get("/api/papers/4/similar").status_code == 404
+
+
+def test_invalid_embeddings_and_score_range():
+    from semantic_paper_search.graph import valid_vector
+    from semantic_paper_search.search.vector_repository import candidate
+
+    for invalid in ([1], vector(0, 0), vector(np.nan, 0), vector(0, np.inf)):
+        with pytest.raises(ValueError):
+            valid_vector(invalid)
+    row = Candidate(7, datetime.now(UTC), None)
+    assert [candidate(row, score).score for score in [0, 0.5, 1]] == [-1, 0, 1]
+
+
+def test_negative_cosine_and_filtered_exact_limit(corpus, graph):
+    from semantic_paper_search.search.vector_repository import semantic_candidates
+
+    graph.execute_query(
+        "CREATE (:Publication {arxiv_id:'citation', embedding:$vector})",
+        vector=vector(-1, 0).tolist(),
+    )
+    with corpus() as session:
+        hits = semantic_candidates(
+            session,
+            vector(-1, 0),
+            SearchFilters(categories=["cs.AI"]),
+            FakeEncoder.model_revision,
+            FakeEncoder.preprocessing_version,
+            1,
+        )
+        assert len(hits) == 1 and hits[0].id == 1
+        assert hits[0].score == pytest.approx(-0.6)

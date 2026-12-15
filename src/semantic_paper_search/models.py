@@ -1,12 +1,10 @@
 from datetime import date, datetime
 from typing import Any
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     Computed,
     DateTime,
-    ForeignKey,
     Identity,
     Index,
     Text,
@@ -59,29 +57,6 @@ class Paper(Base):
             "setweight(to_tsvector('english'::regconfig, abstract), 'B')",
             persisted=True,
         ),
-    )
-
-
-class PaperEmbeddingMiniLM(Base):
-    __tablename__ = "paper_embeddings_minilm"
-    __table_args__ = (
-        Index(
-            "ix_paper_embeddings_minilm_cosine",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_ops={"embedding": "vector_cosine_ops"},
-        ),
-    )
-
-    paper_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("papers.id", ondelete="CASCADE"), primary_key=True
-    )
-    embedding: Mapped[Any] = mapped_column(Vector(384))
-    model_revision: Mapped[str] = mapped_column(Text)
-    preprocessing_version: Mapped[str] = mapped_column(Text)
-    content_hash: Mapped[str] = mapped_column(Text)
-    embedded_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
     )
 
 

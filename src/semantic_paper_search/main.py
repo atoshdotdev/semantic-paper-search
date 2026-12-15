@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 import uvicorn
@@ -10,12 +11,20 @@ from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from semantic_paper_search.database import get_db
+from semantic_paper_search.graph import driver_lifetime
 from semantic_paper_search.graphrag.routes import router as graphrag_router
 from semantic_paper_search.search.routes import router as search_router
 from semantic_paper_search.web.views import NOT_FOUND, WEB_DIR, render_problem
 from semantic_paper_search.web.views import router as web_router
 
-app = FastAPI(title="Semantic Paper Search")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with driver_lifetime():
+        yield
+
+
+app = FastAPI(title="Semantic Paper Search", lifespan=lifespan)
 app.include_router(search_router)
 app.include_router(graphrag_router)
 app.include_router(web_router)

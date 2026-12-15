@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 import logging
 from pathlib import Path
@@ -8,8 +9,16 @@ from semantic_paper_search.ingestion.kaggle import (
     ARXIV_ID,
     CATEGORY,
     DEFAULT_CATEGORIES,
+    read_ids,
 )
 from semantic_paper_search.ingestion.snapshot import prepare_snapshot
+
+
+def id_file(path: str) -> set[str]:
+    try:
+        return read_ids(Path(path))
+    except (OSError, ValueError, csv.Error) as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
 
 
 def positive(value: str) -> int:
@@ -53,12 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
         mode.add_argument("--all-categories", action="store_true")
     inspection.add_argument("--limit", type=positive)
     limit = ingestion.add_mutually_exclusive_group()
-    limit.add_argument("--limit", type=positive, default=1000)
+    limit.add_argument("--limit", type=positive)
+    limit.add_argument("--ids-file", type=id_file)
     limit.add_argument("--all", action="store_true", help="Import every eligible paper")
     ingestion.add_argument(
         "--order",
         choices=("snapshot", "newest"),
-        default="snapshot",
         help="Select newest submissions first, or follow the snapshot file order",
     )
     ingestion.add_argument("--batch-size", type=batch_size, default=64)
@@ -72,14 +81,33 @@ def build_parser() -> argparse.ArgumentParser:
     reindex.add_argument(
         "--force", action="store_true", help="Also replace current vectors"
     )
+    verify = commands.add_parser("verify", help="Compare the exact evaluation ID sets")
+    verify.add_argument("--ids-file", type=id_file, required=True)
+    verify.add_argument("--expected-count", type=positive)
     return parser
 
 
 def main() -> None:
+    from semantic_paper_search.graph import driver_lifetime
+
+    with driver_lifetime():
+        execute()
+
+
+def execute() -> None:
     parser = build_parser()
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    if args.command == "snapshot":
+    if args.command == "verify":
+        from semantic_paper_search.database import session_factory
+        from semantic_paper_search.ingestion.verify import verify_corpus
+
+        requested = args.ids_file
+        if args.expected_count and len(requested) != args.expected_count:
+            parser.error(f"expected {args.expected_count} IDs, got {len(requested)}")
+        with session_factory()() as session:
+            report = verify_corpus(session, requested)
+    elif args.command == "snapshot":
         report = prepare_snapshot(args.directory, args.version)
     elif args.command in {"explore", "import"}:
         if not args.snapshot.is_file():
@@ -94,7 +122,12 @@ def main() -> None:
         else:
             if args.all and args.order == "newest":
                 parser.error("--order newest requires a limited import; use --limit")
-            if not args.category and not args.all_categories:
+            if args.ids_file:
+                if args.category or args.all_categories or args.order:
+                    parser.error(
+                        "--ids-file cannot be combined with category or order options"
+                    )
+            elif not args.category and not args.all_categories:
                 categories = DEFAULT_CATEGORIES
             report = run_import(args, categories)
     else:
@@ -104,6 +137,8 @@ def main() -> None:
             parser.error("--force requires --id or --limit")
         report = run_reindex(args)
     print(json.dumps(report, indent=2))
+    if report.get("failed") or report.get("verified") is False:
+        raise SystemExit(1)
 
 
 def run_import(args: argparse.Namespace, categories: frozenset[str]) -> dict:
@@ -116,9 +151,10 @@ def run_import(args: argparse.Namespace, categories: frozenset[str]) -> dict:
         MiniLMEncoder(),
         args.snapshot,
         categories=categories,
-        limit=None if args.all else args.limit,
+        limit=None if args.all or args.ids_file else args.limit or 1000,
+        requested=args.ids_file,
         batch_size=args.batch_size,
-        order=args.order,
+        order=args.order or "snapshot",
     )
 
 

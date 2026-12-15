@@ -1,3 +1,5 @@
+from typing import Self
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
@@ -11,6 +13,11 @@ class Settings(BaseSettings):
     postgres_db: str = "semantic_paper_search"
     postgres_user: str = "semantic_paper_search"
     postgres_password: SecretStr
+
+    @classmethod
+    def from_env(cls) -> Self:
+        """Let BaseSettings resolve required fields from the environment and .env."""
+        return cls.model_validate({})
 
     @property
     def database_url(self) -> URL:

@@ -11,6 +11,14 @@
       <dd>{{ "{:,}".format(active) }}</dd>
     </div>
     <div class="metric">
+      <dt>Current embeddings</dt>
+      <dd>{{ "{:,}".format(current) if current is not none else "Unavailable" }}</dd>
+    </div>
+    <div class="metric">
+      <dt>Missing or stale embeddings</dt>
+      <dd>{{ "{:,}".format(active - current) if current is not none else "Unavailable" }}</dd>
+    </div>
+    <div class="metric">
       <dt>Embedding model</dt>
       <dd class="model">{{ model_id }}</dd>
     </div>

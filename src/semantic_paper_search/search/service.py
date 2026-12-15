@@ -2,17 +2,15 @@ from collections import defaultdict
 from typing import Protocol
 
 import numpy as np
-from sqlalchemy import and_, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from semantic_paper_search.models import Paper, PaperEmbeddingMiniLM
+from semantic_paper_search.models import Paper
 from semantic_paper_search.search.repository import (
     Candidate,
     keyword_candidates,
     paper_filters,
     recent_candidates,
-    semantic_candidates,
-    vector_matches_paper,
 )
 from semantic_paper_search.search.schemas import (
     HYBRID_CANDIDATES,
@@ -24,6 +22,10 @@ from semantic_paper_search.search.schemas import (
     SearchHit,
     SearchPage,
     SearchRequest,
+)
+from semantic_paper_search.search.vector_repository import (
+    semantic_candidates,
+    source_vector,
 )
 
 
@@ -100,26 +102,18 @@ def similar_papers(
     session: Session, encoder: QueryEncoder, paper_id: int, request: SearchFilters
 ) -> SearchPage | None:
     source = session.execute(
-        select(Paper.id, PaperEmbeddingMiniLM.embedding)
-        .outerjoin(
-            PaperEmbeddingMiniLM,
-            and_(
-                PaperEmbeddingMiniLM.paper_id == Paper.id,
-                vector_matches_paper(
-                    encoder.model_revision, encoder.preprocessing_version
-                ),
-            ),
+        select(Paper.arxiv_id, Paper.content_hash).where(
+            Paper.id == paper_id, Paper.active.is_(True)
         )
-        .where(Paper.id == paper_id, Paper.active.is_(True))
     ).one_or_none()
     if source is None:
         return None
     page_end = min(request.offset + request.page_size + 1, RESULT_WINDOW)
     candidates = []
-    if source.embedding is not None:
+    if (embedding := source_vector(source, encoder)) is not None:
         candidates = semantic_candidates(
             session,
-            source.embedding,
+            embedding,
             request,
             encoder.model_revision,
             encoder.preprocessing_version,

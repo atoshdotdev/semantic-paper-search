@@ -74,3 +74,54 @@ def test_newest_selection_applies_category_filter_and_breaks_ties_by_id(
     filtered = list(newest_papers(tied, frozenset({"cs.IR"}), counts, 1))
     assert [paper.arxiv_id for paper in filtered] == ["cs/0601001"]
     assert counts.filtered == 2
+
+
+def test_csv_and_targeted_selection(tmp_path):
+    from semantic_paper_search.ingestion.kaggle import read_ids, targeted_papers
+
+    path = tmp_path / "ids.csv"
+    path.write_text("\ufeffarxiv_id\n0704.0003\ncs/0601001v2\n0704.0004\n2501.01234\n")
+    ids = read_ids(path)
+    counts = ScanCounts()
+    papers = list(targeted_papers(FIXTURE, ids, counts))
+    assert [p.arxiv_id for p in papers] == ["cs/0601001", "0704.0003"]
+    assert ids - counts.matched == {"2501.01234"}
+    assert counts.rejected["missing_abstract"] == 1
+
+
+def test_csv_rejects_duplicates_invalid_and_empty(tmp_path):
+    import pytest
+
+    from semantic_paper_search.ingestion.kaggle import read_ids
+
+    path = tmp_path / "ids.csv"
+    for contents in ("arxiv_id\n", "0704.0001v2\n0704.0001", "invalid"):
+        path.write_text(contents)
+        with pytest.raises(ValueError):
+            read_ids(path)
+
+
+def test_targeted_cli_rejects_selection_options(tmp_path, monkeypatch):
+    import sys
+
+    import pytest
+
+    from semantic_paper_search.ingestion.cli import execute
+
+    path = tmp_path / "ids.csv"
+    path.write_text("0704.0003")
+    for flags in (
+        ["--limit", "1"],
+        ["--category", "cs.AI"],
+        ["--all-categories"],
+        ["--all"],
+        ["--order", "snapshot"],
+    ):
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            ["paper-corpus", "import", str(FIXTURE), "--ids-file", str(path), *flags],
+        )
+        with pytest.raises(SystemExit) as error:
+            execute()
+        assert error.value.code == 2
