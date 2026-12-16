@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from huggingface_hub.errors import LocalEntryNotFoundError
+from neo4j.exceptions import DriverError, Neo4jError
 from sqlalchemy.orm import Session
 
 from semantic_paper_search.database import get_db
@@ -22,6 +23,8 @@ def search_papers(
 ) -> SearchPage:
     try:
         return search(db, encoder, request)
+    except (DriverError, Neo4jError) as error:
+        raise HTTPException(503, "Vector search unavailable") from error
     except LocalEntryNotFoundError as error:
         raise HTTPException(
             503, "MiniLM is missing from the local model cache"
@@ -34,7 +37,10 @@ def find_similar(
     request: Annotated[SearchFilters, Query()],
     db: Annotated[Session, Depends(get_db)],
 ) -> SearchPage:
-    response = similar_papers(db, encoder, paper_id, request)
+    try:
+        response = similar_papers(db, encoder, paper_id, request)
+    except (DriverError, Neo4jError) as error:
+        raise HTTPException(503, "Vector search unavailable") from error
     if response is None:
         raise HTTPException(404, "Paper not found")
     return response

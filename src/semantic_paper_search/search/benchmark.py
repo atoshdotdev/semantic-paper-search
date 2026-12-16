@@ -9,33 +9,22 @@ from sqlalchemy.orm import Session
 
 from semantic_paper_search.database import session_factory
 from semantic_paper_search.embeddings import MiniLMEncoder
-from semantic_paper_search.search.repository import vector_statement
+from semantic_paper_search.graph import driver_lifetime, initialize_graph
 from semantic_paper_search.search.schemas import SearchRequest
-
-INDEX_NAME = "ix_paper_embeddings_minilm_cosine"
-
-
-def uses_hnsw(plan: dict) -> bool:
-    return plan.get("Index Name") == INDEX_NAME or any(
-        uses_hnsw(child) for child in plan.get("Plans", [])
-    )
+from semantic_paper_search.search.vector_repository import semantic_candidates
 
 
-def measure(session: Session, statement, repeats: int) -> tuple[list[int], float, bool]:
-    connection = session.connection()
-    compiled = statement.compile(
-        dialect=connection.dialect, compile_kwargs={"render_postcompile": True}
-    )
-    plan = connection.exec_driver_sql(
-        f"EXPLAIN (FORMAT JSON) {compiled.string}", compiled.params
-    ).scalar_one()[0]["Plan"]
-    ids = [row.id for row in session.execute(statement)]
+def measure(session: Session, parameters, repeats: int, *, approximate=False):
+    def retrieve():
+        return semantic_candidates(session, *parameters, approximate=approximate)
+
+    ids = [row.id for row in retrieve()]
     times = []
     for _ in range(repeats):
         started = perf_counter()
-        session.execute(statement).all()
+        retrieve()
         times.append((perf_counter() - started) * 1000)
-    return ids, median(times), uses_hnsw(plan)
+    return ids, median(times)
 
 
 def main() -> None:
@@ -56,11 +45,11 @@ def main() -> None:
     encoder = MiniLMEncoder(local_files_only=True)
     make_session = session_factory()
     reports = []
-    with make_session() as session:
+    with driver_lifetime(), make_session() as session:
+        initialize_graph()
         session.execute(
             text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         )
-        session.execute(text("SET LOCAL hnsw.iterative_scan = 'strict_order'"))
         total = session.scalar(text("SELECT count(*) FROM papers WHERE active"))
         for query in args.queries:
             request = SearchRequest(
@@ -79,13 +68,9 @@ def main() -> None:
                 encoder.preprocessing_version,
                 args.limit,
             )
-            session.execute(text("SET LOCAL enable_sort = on"))
-            exact, exact_ms, exact_index = measure(
-                session, vector_statement(*parameters), args.repeats
-            )
-            session.execute(text("SET LOCAL enable_sort = off"))
-            approximate, approximate_ms, approximate_index = measure(
-                session, vector_statement(*parameters, approximate=True), args.repeats
+            exact, exact_ms = measure(session, parameters, args.repeats)
+            approximate, approximate_ms = measure(
+                session, parameters, args.repeats, approximate=True
             )
             reports.append(
                 {
@@ -97,14 +82,14 @@ def main() -> None:
                     else None,
                     "exact_median_ms": round(exact_ms, 3),
                     "approximate_median_ms": round(approximate_ms, 3),
-                    "exact_uses_hnsw": exact_index,
-                    "approximate_uses_hnsw": approximate_index,
                 }
             )
     print(
         json.dumps(
             {
                 "active_papers": total,
+                "model_revision": encoder.model_revision,
+                "preprocessing_version": encoder.preprocessing_version,
                 "limit": args.limit,
                 "repeats": args.repeats,
                 "categories": args.category,

@@ -33,21 +33,44 @@ docker compose exec app paper-corpus reindex --id 0704.0047
 docker compose exec app paper-corpus reindex --limit 64 --force
 ```
 
-`--all` removes the paper limit and `--all-categories` removes the category filter. Reindex normally processes only missing or stale vectors for active papers. Use repeatable `--id` for a specific set, or `--limit` to cap the work. `--force` also replaces current vectors and requires an ID or limit. Reports include elapsed time, table and index storage, and the fraction of newly embedded documents truncated by the model.
+`--all` removes the paper limit and `--all-categories` removes the category filter. Reindex normally processes only missing or stale vectors for active papers. Use repeatable `--id` for a specific set, or `--limit` to cap the work. `--force` also replaces current vectors and requires an ID or limit. Reports include elapsed time, PostgreSQL paper storage, current and missing embedding counts, and the fraction of newly embedded documents truncated by the model.
 
 For a bounded newest-first import, use `--order newest --limit 50000`. This scans the whole file before embedding and ranks papers by first submission date, with arXiv ID breaking ties. Add `--all-categories` to select across all disciplines. The limit counts the selected papers, including any whose embeddings are already present. The database total includes papers from earlier imports.
 
 Embeddings use the CPU ONNX export of [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) at revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`. The encoder uses attention-masked mean pooling followed by unit normalization. It caps input at 256 tokens, including special tokens, and stores 384 dimensions. PostgreSQL retains the complete normalized abstract.
 
-## Verified milestone
+## Synchronization and repair
 
-These timings were measured locally with CPU inference and the model already downloaded. Sizes include indexes and describe both tables after each run.
+Each batch commits canonical metadata first. A second transaction takes the corpus writer lock, re-reads canonical papers, and projects them with a batched Neo4j `MERGE` on the unique `Publication.arxiv_id`. The encoder uses normalized title, newline and normalized abstract. `Publication.embedding` holds the 384 floats. `publication_embedding` uses cosine similarity. OpenAlex text and relationships survive synchronization. Search checks canonical eligibility and hash freshness even if the graph is behind.
 
-| Run | Selected | New embeddings | Elapsed | Truncated among new embeddings | Papers | Embeddings |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Initial smoke import | 1,000 | 1,000 | 37.25 s | 15.5% | 4,096,000 B | 2,121,728 B |
-| Expanded import | 10,000 | 9,000 | 319.66 s | 20.2% | 32,309,248 B | 20,783,104 B |
-| Repeat import in Docker | 10,000 | 0 | 5.45 s | — | 32,309,248 B | 20,783,104 B |
-| Forced reindex of `0704.0047` in Docker | 1 | 1 | 0.389 s | 0% | 32,309,248 B | 20,783,104 B |
+The databases have independent commits. A failed projection leaves the metadata available for keyword search and records a failed ingestion run. Rerun the same import or use `paper-corpus reindex` to repair projections, missing vectors, changed content or outdated revisions. Reindex scans active metadata in batches and reuses current vectors. A limit caps the number encoded. Removed or inactive SQL papers cannot enter semantic search. GraphRAG can still see any text-bearing Publication in its graph.
 
-Both runs were verified against PostgreSQL for the expected IDs, 384-dimensional unit vectors, and matching hashes of the stored title and abstract. The local `data/` directory contains the provenance, exploration, import, and verification JSON reports.
+## Isolated evaluation
+
+The contributor CSV has one column named `arxiv_id`. A headerless single column also works. IDs may use legacy or modern syntax. A trailing version suffix is stripped, so the snapshot determines the publication version. Empty lists, malformed IDs and canonical duplicates fail. Selection takes the first valid record per requested ID in snapshot order, bypassing category and size defaults. Do not combine `--ids-file` with category, limit, order or all options. The JSON report lists requested, matched, newly imported, previously present, missing and failed IDs. A missing or failed paper returns a nonzero status. If a paper postdates the snapshot, obtain a newer version with `paper-corpus snapshot --version NUMBER` and record its provenance before repeating the complete evaluation.
+
+Use a separate Compose project with fresh volumes and host-side uv so ingestion and the API share the model cache. Run from the repository root with the example-based `.env` and contributor CSV in place. Keep these exports in the same shell for all evaluation commands.
+
+```sh
+export COMPOSE_PROJECT_NAME=sps-eval90 POSTGRES_PORT=25432 NEO4J_BOLT_PORT=27687
+export NEO4J_HTTP_PORT=27474 APP_PORT=28000 NEO4J_URI=bolt://127.0.0.1:27687
+mkdir -p data
+docker compose up -d --wait db neo4j
+uv run --locked alembic upgrade head
+uv run --locked paper-corpus snapshot --version 314
+uv run --locked paper-corpus import data/arxiv-v314.jsonl --ids-file arxiv_ids.csv
+uv run --locked paper-corpus verify --ids-file arxiv_ids.csv --expected-count 90
+uv run --locked python -m semantic_paper_search.search.benchmark 'neural networks' 'language models'
+uv run --locked uvicorn semantic_paper_search.main:app --host 127.0.0.1 --port 28000
+```
+
+Try `curl 'http://127.0.0.1:28000/api/search?mode=semantic&query=neural%20networks'` from another terminal. For container-side imports, copy the CSV into `data/` and use `docker compose exec app paper-corpus import data/arxiv-v314.jsonl --ids-file data/arxiv_ids.csv` with the appropriate project selected. Containers have a separate model cache.
+
+Verification compares the actual PostgreSQL, Publication, current-vector and Lucene match-all ID sets. It reports title and abstract differences and relationship counts. GraphRAG's seed links citations only between existing nodes. Its full-text index covers all Publications with indexed text, including any text-bearing citation stubs supplied externally. Expansion can follow any available relationships. The isolated check rejects extra Publication nodes even when they lack indexed text. Do not run the broad OpenAlex sample seed in this project. If an enriched graph is supplied, load an isolated copy with only the requested publications, then rerun import and verification. The CSV and snapshot alone supply no OpenAlex author, institution, topic or citation edges.
+
+The December 15, 2026 run used snapshot 314 and CSV SHA-256 `c9c5c0dc8ccd44bafbde57d607f49fca513433ce8ed8846e12bf440359a86c8c`. All four sets matched the 90 requested identities with zero text differences. The initial run truncated 46 model inputs and retained all full abstracts. The isolated graph had no enrichment relationships. Five warm requests per query at K=10 with no filters yielded the following local results.
+
+| Query | Exact median | Approximate median | Recall@10 |
+| --- | ---: | ---: | ---: |
+| neural networks | 21.298 ms | 8.748 ms | 0.8 |
+| language models | 16.862 ms | 9.449 ms | 1.0 |

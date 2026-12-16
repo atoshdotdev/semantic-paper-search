@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from huggingface_hub.errors import LocalEntryNotFoundError
+from neo4j.exceptions import DriverError, Neo4jError
 from pydantic import ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from semantic_paper_search.database import get_db
 from semantic_paper_search.embeddings import MODEL_ID, search_encoder
+from semantic_paper_search.graph import count_current
 from semantic_paper_search.models import Paper, SyncState
 from semantic_paper_search.search.schemas import (
     SearchFilters,
@@ -195,7 +197,7 @@ def search_page(request: Request, db: Database) -> HTMLResponse:
                 ),
                 503,
             )
-        except SQLAlchemyError:
+        except (SQLAlchemyError, DriverError, Neo4jError):
             log.warning("Could not search the paper index", exc_info=True)
             problem, status = DATABASE_ERROR, 503
 
@@ -260,7 +262,7 @@ def related(request: Request, paper_id: str, db: Database) -> HTMLResponse:
         results = (
             similar_papers(db, search_encoder, paper.id, filters) if paper else None
         )
-    except SQLAlchemyError:
+    except (SQLAlchemyError, DriverError, Neo4jError):
         log.warning("Could not load similar papers", exc_info=True)
         return render_problem(request, DATABASE_ERROR, 503, fragment=fragment)
     if paper is None or results is None:
@@ -287,6 +289,10 @@ def stats(request: Request, db: Database) -> HTMLResponse:
                 func.count(), func.count().filter(Paper.active.is_(True))
             ).select_from(Paper)
         ).one()
+        try:
+            current = count_current(db, search_encoder)
+        except (DriverError, Neo4jError):
+            current = None
         categories = db.execute(
             text(
                 "SELECT category, count(*) AS papers FROM papers "
@@ -304,6 +310,7 @@ def stats(request: Request, db: Database) -> HTMLResponse:
         {
             "title": "Index stats",
             "indexed": indexed,
+            "current": current,
             "active": active,
             "categories": categories,
             "model_id": MODEL_ID,

@@ -28,7 +28,7 @@ docker compose exec app python -c 'from semantic_paper_search.embeddings import 
 | Mode | Ranking |
 | --- | --- |
 | Keyword | PostgreSQL `websearch_to_tsquery` and `ts_rank_cd` over the existing weighted title and abstract index. Quoted text is treated as a phrase. |
-| Semantic | Exact pgvector cosine distance over active papers with up-to-date MiniLM vectors. The query is embedded once. Results report cosine similarity as `1 - distance`. |
+| Semantic | Exact Neo4j cosine similarity over active papers with up-to-date MiniLM vectors. The query is embedded once. Results report cosine similarity in [−1, 1] by converting the Neo4j score with `2 * score - 1`. |
 | Hybrid | Reciprocal rank fusion of the keyword and semantic lists under the same filters. The score is the sum of `1 / (60 + rank)` across lists that contain the paper. |
 | Similar | Exact cosine ranking using a paper's stored vector as the query, with the source paper excluded. |
 | Recent | Newest submission first. |
@@ -37,7 +37,9 @@ Paper ID ascending breaks ties. Text queries default to relevance. An explicit `
 
 ## Exact and HNSW comparison
 
-Alembic revision `0002_minilm_cosine_index` adds the `vector_cosine_ops` HNSW index. Revision `0001_initial_schema` already creates the full-text GIN index. API searches retain exact cosine ranking. The benchmark exercises HNSW separately, uses strict iterative scans for filters, and verifies the chosen execution plans. [pgvector indexing and filtering](https://github.com/pgvector/pgvector#filtering)
+PostgreSQL filters active papers, categories, UTC dates and source exclusions before ranking. Exact search streams eligible IDs and hashes in batches of 2,000. Neo4j checks the canonical hash against both stored hashes, the active flag, dimensions and both revisions before applying `vector.similarity.cosine`. Each batch returns at most K hits and the service merges them with the same deterministic tie break. This scans all eligible identities and scales linearly. Vectors stay in Neo4j except for the query or similar-paper source.
+
+Only the benchmark calls `db.index.vector.queryNodes` on `publication_embedding` after index readiness. Neo4j 5 applies metadata filters after the approximate top K, so stale, excluded or out-of-category hits can leave fewer than K matches. Recall includes those shortfalls. Freeze both databases while measuring.
 
 ```sh
 docker compose exec app python -m semantic_paper_search.search.benchmark \
@@ -47,11 +49,4 @@ docker compose exec app python -m semantic_paper_search.search.benchmark \
 
 Add `--category cs.LG --date-from 2008-01-01` for the filtered run. The benchmark reports top-10 overlap against exact retrieval and the median of five warm database requests per query. Timings exclude query encoding and fetching paper metadata. This measures index recall against exact cosine ranking.
 
-Results on the 10,000-paper development corpus are ranges of the three per-query medians:
-
-| Filters | Exact | HNSW | HNSW recall@10 |
-| --- | ---: | ---: | ---: |
-| None | 19.8–435.5 ms | 2.0–2.6 ms | 80–100% |
-| `cs.LG` since 2008-01-01 | 12.8–115.7 ms | 2.2–27.4 ms | 40–100% |
-
-The filtered `LHC` query had the lowest overlap, returning four of the ten exact neighbors. The API uses exact retrieval. The per-query benchmark reports are `data/arxiv-v314.search-benchmark.json` and `data/arxiv-v314.search-benchmark-filtered.json`.
+The timed requests include canonical identity resolution and Neo4j retrieval. Record the snapshot checksum, CSV checksum, model and preprocessing revisions, filters, queries and cutoff with each report. Compare GraphRAG and search only after checking the isolated corpus. Index recall measures agreement with exact ranking, not relevance to human judgments.

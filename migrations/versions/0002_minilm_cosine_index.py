@@ -1,6 +1,4 @@
-"""Add an HNSW cosine index for MiniLM vectors."""
-
-from alembic import op
+"""Retain the historical revision ID for existing databases."""
 
 revision = "0002_minilm_cosine_index"
 down_revision = "0001_initial_schema"
@@ -9,16 +7,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.create_index(
-        "ix_paper_embeddings_minilm_cosine",
-        "paper_embeddings_minilm",
-        ["embedding"],
-        postgresql_using="hnsw",
-        postgresql_ops={"embedding": "vector_cosine_ops"},
-    )
+    pass
 
 
 def downgrade() -> None:
-    op.drop_index(
-        "ix_paper_embeddings_minilm_cosine", table_name="paper_embeddings_minilm"
-    )
+    pass

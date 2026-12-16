@@ -10,7 +10,7 @@ from semantic_paper_search.config import Settings
 @cache
 def session_factory() -> sessionmaker[Session]:
     engine = create_engine(
-        Settings().database_url,
+        Settings.from_env().database_url,
         pool_pre_ping=True,
         connect_args={"connect_timeout": 3},
     )

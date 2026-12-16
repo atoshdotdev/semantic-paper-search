@@ -1,3 +1,4 @@
+import csv
 import json
 import logging
 import re
@@ -152,6 +153,7 @@ def normalize(row: dict) -> NormalizedPaper:
 
 @dataclass
 class ScanCounts:
+    matched: set[str] = field(default_factory=set)
     rows: int = 0
     filtered: int = 0
     rejected: Counter[str] = field(default_factory=Counter)
@@ -177,6 +179,7 @@ def scan_papers(
     categories: frozenset[str],
     counts: ScanCounts,
     collect_missing: bool = False,
+    requested: set[str] | None = None,
 ) -> Iterator[tuple[int, NormalizedPaper]]:
     while line := rows.readline(MAX_LINE_BYTES + 1):
         counts.rows += 1
@@ -193,6 +196,12 @@ def scan_papers(
         if not isinstance(row, dict):
             counts.rejected["invalid_json_object"] += 1
             continue
+        if requested is not None:
+            key = clean_text(row.get("id"))
+            if key not in requested:
+                counts.filtered += 1
+                continue
+            counts.matched.add(key)
         if collect_missing:
             for key in SOURCE_FIELDS:
                 value = row.get(key)
@@ -238,3 +247,44 @@ def submission_positions(
             next_progress = counts.rows + 500_000
         # Keep offsets in the heap so memory does not scale with abstract length.
         yield -paper.submitted_at.timestamp(), paper.arxiv_id, offset
+
+
+def read_ids(path: Path) -> set[str]:
+    """Read a single ID column or a named column in a larger CSV."""
+    ids = set()
+    column = None
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        for number, row in enumerate(csv.reader(file, strict=True), 1):
+            if not row:
+                continue
+            if column is None:
+                names = [field.strip().lower().replace(" ", "_") for field in row]
+                for name in ("arxiv_id", "arxivid", "id"):
+                    if name in names:
+                        column = names.index(name)
+                        break
+                if column is not None:
+                    continue
+                if len(row) != 1:
+                    raise ValueError("expected an arxiv_id column")
+                column = 0
+            value = row[column].strip() if column < len(row) else ""
+            key = re.sub(r"v[1-9][0-9]*$", "", value.removeprefix("arXiv:"))
+            if not ARXIV_ID.fullmatch(key):
+                raise ValueError(f"invalid arXiv ID on row {number}: {value!r}")
+            if key in ids:
+                raise ValueError(f"duplicate arXiv ID on row {number}: {key}")
+            ids.add(key)
+    if not ids:
+        raise ValueError("empty ID list")
+    return ids
+
+
+def targeted_papers(path: Path, requested: set[str], counts: ScanCounts):
+    remaining = requested.copy()
+    with path.open("rb") as rows:
+        for _, paper in scan_papers(rows, frozenset(), counts, requested=remaining):
+            remaining.remove(paper.arxiv_id)
+            yield paper
+            if not remaining:
+                return

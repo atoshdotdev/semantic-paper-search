@@ -155,6 +155,7 @@ def test_related_and_stats_pages(db, paper, monkeypatch):
     assert "No similar papers" in response.text
     assert "<!doctype html>" not in response.text
 
+    monkeypatch.setattr(views, "count_current", lambda *_: 981)
     counts, categories = Mock(), Mock()
     counts.one.return_value = (1000, 990)
     categories.all.return_value = [("cs.IR", 500)]
@@ -162,6 +163,7 @@ def test_related_and_stats_pages(db, paper, monkeypatch):
     db.scalar.return_value = date(2026, 11, 1)
     stats = client.get("/stats")
     assert stats.status_code == 200
+    assert "981" in stats.text and "Missing or stale" in stats.text
     assert "1,000" in stats.text and "990" in stats.text and "Nov 1, 2026" in stats.text
     assert "categories=cs.IR" in stats.text
     assert "Information Retrieval" in stats.text

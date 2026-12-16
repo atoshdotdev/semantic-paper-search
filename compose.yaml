@@ -1,6 +1,6 @@
 services:
   db:
-    image: pgvector/pgvector:pg19
+    image: postgres:19
     env_file: .env
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
@@ -18,7 +18,7 @@ services:
       start_period: 10s
 
   neo4j:
-    image: neo4j:5-community
+    image: neo4j:5.26-community
     environment:
       NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:?set NEO4J_PASSWORD in .env}"
       NEO4J_server_memory_heap_initial__size: 512m
@@ -29,6 +29,12 @@ services:
       - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
     volumes:
       - neo4j_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p \"$${NEO4J_AUTH#*/}\" 'RETURN 1'"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 20s
 
   app:
     build: .

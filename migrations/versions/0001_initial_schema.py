@@ -2,7 +2,6 @@
 
 import sqlalchemy as sa
 from alembic import op
-from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects import postgresql
 
 revision = "0001_initial_schema"
@@ -12,7 +11,6 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
 
     op.create_table(
         "papers",
@@ -63,25 +61,6 @@ def upgrade() -> None:
     )
 
     op.create_table(
-        "paper_embeddings_minilm",
-        sa.Column(
-            "paper_id",
-            sa.BigInteger(),
-            sa.ForeignKey("papers.id", ondelete="CASCADE"),
-            primary_key=True,
-        ),
-        sa.Column("embedding", Vector(384), nullable=False),
-        sa.Column("model_revision", sa.Text(), nullable=False),
-        sa.Column("preprocessing_version", sa.Text(), nullable=False),
-        sa.Column("content_hash", sa.Text(), nullable=False),
-        sa.Column(
-            "embedded_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
-            nullable=False,
-        ),
-    )
-    op.create_table(
         "sync_state",
         sa.Column("source", sa.Text(), primary_key=True),
         sa.Column("scope", sa.Text(), primary_key=True),
@@ -113,6 +92,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_table("ingestion_runs")
     op.drop_table("sync_state")
-    op.drop_table("paper_embeddings_minilm")
     op.drop_table("papers")
-    # The extension may have already existed or be used by another schema.
