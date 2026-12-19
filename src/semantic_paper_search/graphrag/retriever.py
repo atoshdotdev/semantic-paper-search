@@ -6,6 +6,10 @@ from neo4j import Driver
 from pydantic import BaseModel
 
 FULLTEXT_INDEX = "publication_text"
+AUTHOR_INDEX = "author_name"
+INSTITUTION_INDEX = "institution_name"
+# Entity matches come first, then keyword matches; the LLM sees at most this many.
+MAX_PAPERS = 8
 
 # OpenAlex marks each author as first, middle, or last on the paper.
 AUTHOR_ORDER = {"first": 0, "middle": 1, "last": 2}
@@ -14,11 +18,28 @@ AUTHOR_ORDER = {"first": 0, "middle": 1, "last": 2}
 # full-text index uses. A question mark, for example, is a wildcard there.
 LUCENE_SPECIAL = re.compile(r'([+\-!(){}\[\]^"~*?:\\/&|])')
 
-RETRIEVE_PAPERS = """
+# Every paper is found by its arxiv_id first; then one query reads its facts.
+FIND_BY_TEXT = """
 CALL db.index.fulltext.queryNodes($index, $query) YIELD node AS p, score
-WITH p, score ORDER BY score DESC LIMIT $limit
+RETURN p.arxiv_id AS id ORDER BY score DESC LIMIT $limit
+"""
+FIND_BY_AUTHOR = """
+CALL db.index.fulltext.queryNodes($index, $query) YIELD node AS a, score
+WITH a ORDER BY score DESC LIMIT 3
+MATCH (a)-[:AUTHORED]->(p:Publication)
+RETURN DISTINCT p.arxiv_id AS id ORDER BY id DESC LIMIT $limit
+"""
+FIND_BY_INSTITUTION = """
+CALL db.index.fulltext.queryNodes($index, $query) YIELD node AS i, score
+WITH i ORDER BY score DESC LIMIT 3
+MATCH (:Author)-[r:AFFILIATED_WITH]->(i)
+RETURN DISTINCT r.publication_id AS id ORDER BY id DESC LIMIT $limit
+"""
+PAPER_FACTS = """
+UNWIND range(0, size($ids) - 1) AS rank
+MATCH (p:Publication {arxiv_id: $ids[rank]})
 RETURN p.arxiv_id AS arxiv_id, p.title AS title, p.year AS year, p.url AS url,
-       p.abstract AS abstract, score,
+       p.abstract AS abstract,
        [(a:Author)-[w:AUTHORED]->(p) | {
            id: a.id,
            name: a.name,
@@ -31,8 +52,28 @@ RETURN p.arxiv_id AS arxiv_id, p.title AS title, p.year AS year, p.url AS url,
        [(p)-[:HAS_TOPIC]->(t:Topic) | t.name] AS topics,
        [(p)-[:CITES]->(c:Publication) | {arxiv_id: c.arxiv_id, title: c.title}]
            AS cites
-ORDER BY score DESC
+ORDER BY rank
 """
+
+
+class QueryPlan(BaseModel):
+    """What to look for: subject keywords and the entities named in the question."""
+
+    keywords: str = ""
+    authors: list[str] = []
+    institutions: list[str] = []
+    titles: list[str] = []
+
+    def describe(self) -> str:
+        parts = [self.keywords] if self.keywords else []
+        for label, names in (
+            ("authors", self.authors),
+            ("institutions", self.institutions),
+            ("titles", self.titles),
+        ):
+            if names:
+                parts.append(f"{label}: {'; '.join(names)}")
+        return " | ".join(parts)
 
 
 class AuthorFact(BaseModel):
@@ -53,7 +94,6 @@ class PaperFacts(BaseModel):
     year: int | None = None
     url: str
     abstract: str = ""
-    score: float
     authors: list[AuthorFact] = []
     topics: list[str] = []
     cites: list[CitedPaper] = []
@@ -68,14 +108,42 @@ def lucene_query(text: str) -> str:
     return LUCENE_SPECIAL.sub(r"\\\1", " ".join(text.lower().split()))
 
 
-def retrieve(driver: Driver, text: str, limit: int = 5) -> list[PaperFacts]:
-    """Top papers for the words in `text`, each with its authors and topics."""
-    query = lucene_query(text)
-    if not query:
+def all_terms(text: str) -> str:
+    """A Lucene query that requires every word: "Giovanni Apruzzese" -> +giovanni
+    +apruzzese, so a name or title does not match on one common word."""
+    return " ".join(f"+{term}" for term in lucene_query(text).split())
+
+
+def find_ids(driver: Driver, query: str, index: str, text: str, limit: int) -> list:
+    if not text:
         return []
-    records, _, _ = driver.execute_query(
-        RETRIEVE_PAPERS, index=FULLTEXT_INDEX, query=query, limit=limit
+    records, _, _ = driver.execute_query(query, index=index, query=text, limit=limit)
+    return [record.data()["id"] for record in records]
+
+
+def retrieve(driver: Driver, plan: QueryPlan, limit: int = 5) -> list[PaperFacts]:
+    """Papers for the plan, each with its authors, topics and citations.
+
+    Entities enter the graph directly: a quoted title finds its paper, an author
+    finds the papers they wrote, an institution finds its authors' papers. The
+    keywords then search titles and abstracts, as before.
+    """
+    ids: list[str] = []
+    for title in plan.titles:
+        ids += find_ids(driver, FIND_BY_TEXT, FULLTEXT_INDEX, all_terms(title), 1)
+    for name in plan.authors:
+        ids += find_ids(driver, FIND_BY_AUTHOR, AUTHOR_INDEX, all_terms(name), limit)
+    for name in plan.institutions:
+        ids += find_ids(
+            driver, FIND_BY_INSTITUTION, INSTITUTION_INDEX, all_terms(name), limit
+        )
+    ids += find_ids(
+        driver, FIND_BY_TEXT, FULLTEXT_INDEX, lucene_query(plan.keywords), limit
     )
+    ids = list(dict.fromkeys(ids))[:MAX_PAPERS]
+    if not ids:
+        return []
+    records, _, _ = driver.execute_query(PAPER_FACTS, ids=ids)
     papers = [PaperFacts.model_validate(record.data()) for record in records]
     for paper in papers:
         paper.authors.sort(key=lambda author: AUTHOR_ORDER.get(author.position, 1))

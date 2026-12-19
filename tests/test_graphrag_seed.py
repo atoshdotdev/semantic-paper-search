@@ -114,6 +114,7 @@ def test_load_graph_runs_constraints_then_merges() -> None:
 
     statements = [call.args[0] for call in driver.execute_query.call_args_list]
     assert sum("CREATE CONSTRAINT" in s for s in statements) == 4
+    assert sum("CREATE FULLTEXT INDEX" in s for s in statements) == 3
     assert all("CREATE (" not in s for s in statements)
     assert counts == {
         "publications": 1,

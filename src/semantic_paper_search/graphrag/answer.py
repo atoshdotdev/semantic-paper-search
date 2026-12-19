@@ -1,7 +1,8 @@
 """Answer a question from the knowledge graph: GraphRAG from end to end.
 
-1. The LLM turns the question (Macedonian or English) into English keywords.
-2. The retriever finds papers for those keywords and their facts in the graph.
+1. The LLM turns the question (Macedonian or English) into a search plan:
+   English keywords plus the authors, institutions and titles it names.
+2. The retriever finds papers for that plan and their facts in the graph.
 3. The LLM answers from those facts only, citing each one by its number.
 """
 
@@ -13,7 +14,7 @@ from pydantic import BaseModel
 
 from semantic_paper_search.graphrag.config import GraphRAGSettings
 from semantic_paper_search.graphrag.llm import LLMError, chat_json
-from semantic_paper_search.graphrag.retriever import PaperFacts, retrieve
+from semantic_paper_search.graphrag.retriever import PaperFacts, QueryPlan, retrieve
 from semantic_paper_search.graphrag.schemas import (
     AskResponse,
     AuthorRef,
@@ -24,19 +25,33 @@ ABSTRACT_CHARS = 1200
 MAX_AUTHORS = 3
 CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 CITATION = re.compile(r"\[(\d+)\]")
+# A title quoted in the question: „…“ in Macedonian, "…" or “…” in English.
+QUOTED = re.compile(r'[„“"]([^„“”"]{8,})[“”"]')
 
 SEARCH_SYSTEM = """\
-You turn a question about scientific papers into English search keywords.
+You turn a question about scientific papers into a search plan.
 The question may be in Macedonian or in English.
+Fields:
+- keywords: English search keywords for the subject of the question.
+- authors: names of people that the question mentions.
+- institutions: universities, institutes or companies that the question mentions.
+- titles: paper titles that the question quotes.
 Rules:
-1. Keep every subject term from the question, including adjectives such as
-   explainable, federated, or deep. They narrow the search.
+1. Keep every subject term from the question in keywords, including adjectives
+   such as explainable, federated, or deep. They narrow the search.
 2. Leave out question words and generic words such as who, which, works,
-   researchers, scientists, papers, studies.
-3. Translate Macedonian terms to English. Keep acronyms such as AI or XAI.
+   researchers, scientists, papers, studies, authors, cite, cited, collection.
+3. Translate Macedonian subject terms to English. Keep acronyms such as AI or XAI.
+4. Copy names and titles exactly as the question writes them. Never translate
+   them, and never put them in keywords.
+5. Leave a list empty when the question names nothing of that kind.
 Example question: Кои истражувачи работат на објаснива вештачка интелигенција
 во медицината?
-Example keywords: explainable artificial intelligence medicine"""
+Example plan: {"keywords": "explainable artificial intelligence medicine",
+"authors": [], "institutions": [], "titles": []}
+Example question: Which papers did Jane Doe from Example University write?
+Example plan: {"keywords": "", "authors": ["Jane Doe"],
+"institutions": ["Example University"], "titles": []}"""
 
 ANSWER_SYSTEM = """\
 You answer questions about scientific papers using only the numbered sources
@@ -63,10 +78,6 @@ NO_PAPERS = {
 }
 
 
-class SearchTerms(BaseModel):
-    keywords: str
-
-
 class LLMAnswer(BaseModel):
     answer: str
     sufficient_data: bool
@@ -76,15 +87,23 @@ def language(text: str) -> str:
     return "mk" if CYRILLIC.search(text) else "en"
 
 
-def search_terms(
+def plan_query(
     client: httpx.Client, settings: GraphRAGSettings, question: str
-) -> str:
-    """English keywords for the retriever; the question itself if the LLM fails."""
+) -> QueryPlan:
+    """A search plan from the LLM; the question itself as keywords if it fails.
+
+    Titles in quotation marks are also taken from the question by code, so a
+    quoted title is searched even if the LLM leaves it out.
+    """
     try:
-        terms = chat_json(client, settings, SEARCH_SYSTEM, question, SearchTerms)
+        plan = chat_json(client, settings, SEARCH_SYSTEM, question, QueryPlan)
     except LLMError:
-        return question
-    return " ".join(terms.keywords.split()) or question
+        plan = QueryPlan(keywords=question)
+    plan.keywords = " ".join(plan.keywords.split())
+    plan.titles = list(dict.fromkeys([*plan.titles, *QUOTED.findall(question)]))
+    if not (plan.keywords or plan.authors or plan.institutions or plan.titles):
+        plan.keywords = question
+    return plan
 
 
 def shorten(text: str, limit: int = ABSTRACT_CHARS) -> str:
@@ -153,8 +172,9 @@ def answer_question(
     question: str,
     limit: int = 5,
 ) -> AskResponse:
-    terms = search_terms(client, settings, question)
-    papers = retrieve(driver, terms, limit=limit)
+    plan = plan_query(client, settings, question)
+    terms = plan.describe()
+    papers = retrieve(driver, plan, limit=limit)
     if not papers:
         return AskResponse(
             answer=NO_PAPERS[language(question)],

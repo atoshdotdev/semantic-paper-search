@@ -12,11 +12,11 @@ from semantic_paper_search.graphrag.answer import (
     answer_question,
     build_context,
     cited_numbers,
-    search_terms,
+    plan_query,
 )
 from semantic_paper_search.graphrag.clients import get_http, get_neo4j, get_settings
 from semantic_paper_search.graphrag.config import GraphRAGSettings
-from semantic_paper_search.graphrag.retriever import PaperFacts
+from semantic_paper_search.graphrag.retriever import PaperFacts, QueryPlan
 from semantic_paper_search.main import app
 
 SETTINGS = GraphRAGSettings(
@@ -29,7 +29,6 @@ CHADDAD = {
     "year": 2023,
     "url": "https://arxiv.org/abs/2211.09317",
     "abstract": "Trust in medicine.",
-    "score": 4.2,
     "authors": [
         {
             "id": "A1",
@@ -46,15 +45,22 @@ HITZ = {
     "title": "HiTZ@Antidote",
     "year": 2023,
     "url": "https://arxiv.org/abs/2306.06029",
-    "score": 3.6,
     "authors": [{"id": "A2", "name": "Rodrigo Agerri", "position": "first"}],
 }
 
 
 def neo4j_with(*rows: dict) -> Mock:
+    """A fake Neo4j: every search finds all `rows`, the facts query returns them."""
+
+    def execute_query(cypher: str, **kwargs):
+        if "UNWIND" in cypher:
+            data = [row for row in rows if row["arxiv_id"] in kwargs["ids"]]
+        else:
+            data = [{"id": row["arxiv_id"]} for row in rows]
+        return [Mock(data=Mock(return_value=item)) for item in data], None, None
+
     driver = Mock(spec=Driver)
-    records = [Mock(data=Mock(return_value=row)) for row in rows]
-    driver.execute_query.return_value = (records, None, None)
+    driver.execute_query.side_effect = execute_query
     return driver
 
 
@@ -74,20 +80,51 @@ def ollama(keywords: str, answer: dict | None = None, log: list | None = None):
     return httpx.Client(transport=httpx.MockTransport(handler))
 
 
-def test_search_terms_uses_the_llm_keywords() -> None:
-    client = ollama("explainable AI medicine")
+def test_plan_query_uses_the_llm_keywords() -> None:
+    client = ollama("explainable  AI medicine")
 
-    assert search_terms(client, SETTINGS, "Кој работи на XAI?") == (
-        "explainable AI medicine"
+    plan = plan_query(client, SETTINGS, "Кој работи на XAI?")
+
+    assert plan == QueryPlan(keywords="explainable AI medicine")
+
+
+def test_plan_query_keeps_the_entities_from_the_llm() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        plan = {"keywords": "", "authors": ["Wojciech Samek"], "institutions": []}
+        return httpx.Response(200, json={"message": {"content": json.dumps(plan)}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+
+    plan = plan_query(client, SETTINGS, "Што напишал Wojciech Samek?")
+
+    assert plan.authors == ["Wojciech Samek"]
+    assert plan.keywords == ""
+
+
+def test_plan_query_adds_titles_quoted_in_the_question() -> None:
+    client = ollama("explainable AI survey")
+
+    plan = plan_query(
+        client, SETTINGS, "Кои трудови ги цитира „A Survey on XAI: Toward Medical XAI“?"
     )
 
+    assert plan.titles == ["A Survey on XAI: Toward Medical XAI"]
 
-def test_search_terms_falls_back_to_the_question_when_the_llm_fails() -> None:
+
+def test_plan_query_falls_back_to_the_question_when_the_llm_fails() -> None:
     client = httpx.Client(
         transport=httpx.MockTransport(lambda request: httpx.Response(500))
     )
 
-    assert search_terms(client, SETTINGS, "explainable AI") == "explainable AI"
+    plan = plan_query(client, SETTINGS, "explainable AI")
+
+    assert plan == QueryPlan(keywords="explainable AI")
+
+
+def test_plan_query_searches_the_question_when_the_plan_is_empty() -> None:
+    plan = plan_query(ollama(""), SETTINGS, "explainable AI")
+
+    assert plan.keywords == "explainable AI"
 
 
 def test_build_context_numbers_papers_with_their_graph_facts() -> None:

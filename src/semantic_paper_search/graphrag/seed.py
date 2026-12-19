@@ -140,6 +140,12 @@ CREATE_FULLTEXT_INDEX = (
     "CREATE FULLTEXT INDEX publication_text IF NOT EXISTS "
     "FOR (p:Publication) ON EACH [p.title, p.abstract]"
 )
+# Name search, so the retriever can enter the graph at an author or institution.
+CREATE_ENTITY_INDEXES = [
+    f"CREATE FULLTEXT INDEX {name} IF NOT EXISTS FOR (n:{label}) ON EACH [n.name]"
+    for name, label in (("author_name", "Author"), ("institution_name", "Institution"))
+]
+SCHEMA = [*CONSTRAINTS, CREATE_FULLTEXT_INDEX, *CREATE_ENTITY_INDEXES]
 
 MERGE_PUBLICATIONS = """
 UNWIND $rows AS row
@@ -227,12 +233,17 @@ def graph_rows(papers: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     return rows
 
 
+def create_schema(driver: Driver) -> None:
+    """Unique keys and search indexes; IF NOT EXISTS makes this safe to repeat."""
+    for statement in SCHEMA:
+        driver.execute_query(statement)
+    driver.execute_query("CALL db.awaitIndexes(120)")
+
+
 def load_graph(driver: Driver, papers: list[dict[str, Any]]) -> dict[str, int]:
     """Write the papers with MERGE, so running the seed twice creates no duplicates."""
     rows = graph_rows(papers)
-    for constraint in CONSTRAINTS:
-        driver.execute_query(CREATE_FULLTEXT_INDEX)
-        driver.execute_query(constraint)
+    create_schema(driver)
     driver.execute_query(MERGE_PUBLICATIONS, rows=rows["publications"])
     driver.execute_query(MERGE_AUTHORSHIPS, rows=rows["authorships"])
     driver.execute_query(MERGE_AFFILIATIONS, rows=rows["affiliations"])
@@ -247,7 +258,16 @@ def main() -> None:
     parser.add_argument(
         "--limit", type=int, default=30, help="papers per query (max 100)"
     )
+    parser.add_argument(
+        "--schema-only",
+        action="store_true",
+        help="only create constraints and indexes; no OpenAlex requests",
+    )
     args = parser.parse_args()
+    if args.schema_only:
+        create_schema(get_neo4j())
+        print(f"Schema ready: {len(SCHEMA)} constraints and indexes")
+        return
 
     settings = get_settings()
     papers: dict[str, dict[str, Any]] = {}
