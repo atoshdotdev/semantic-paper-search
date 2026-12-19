@@ -54,8 +54,7 @@ Rules:
 6. If the sources do not answer the question, set sufficient_data to false and
    say briefly what is missing.
 7. Write the answer in the same language as the question.
-8. Keep the answer short: at most six sentences.
-9. Put the number of every source you cited in used_sources."""
+8. Keep the answer short: at most six sentences."""
 
 
 NO_PAPERS = {
@@ -71,7 +70,6 @@ class SearchTerms(BaseModel):
 class LLMAnswer(BaseModel):
     answer: str
     sufficient_data: bool
-    used_sources: list[int] = []
 
 
 def language(text: str) -> str:
@@ -122,9 +120,13 @@ def build_context(papers: list[PaperFacts]) -> str:
 
 
 def cited_numbers(reply: LLMAnswer, count: int) -> list[int]:
-    """Source numbers the answer relies on, in order, without duplicates."""
-    numbers = reply.used_sources + [int(n) for n in CITATION.findall(reply.answer)]
-    return sorted({number for number in numbers if 1 <= number <= count})
+    """Sources cited in the answer text as [n], in order, without duplicates.
+
+    Only a citation in the text counts: a source the answer never cites does not
+    support any claim, even if the model says it used it.
+    """
+    numbers = {int(n) for n in CITATION.findall(reply.answer)}
+    return sorted(number for number in numbers if 1 <= number <= count)
 
 
 def graph_paths(numbered: list[tuple[int, PaperFacts]]) -> list[str]:

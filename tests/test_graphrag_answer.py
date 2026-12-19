@@ -119,14 +119,18 @@ def test_build_context_names_at_most_three_authors() -> None:
     assert "Author 4" not in context
 
 
-def test_cited_numbers_merges_list_and_text_and_drops_unknown_sources() -> None:
-    reply = LLMAnswer(
-        answer="Chaddad [1] and Agerri [2][9].",
-        sufficient_data=True,
-        used_sources=[2, 0],
-    )
+def test_cited_numbers_reads_the_text_and_drops_unknown_sources() -> None:
+    reply = LLMAnswer(answer="Agerri [2][9] and Chaddad [1][2].", sufficient_data=True)
 
     assert cited_numbers(reply, count=2) == [1, 2]
+
+
+def test_cited_numbers_ignores_sources_that_the_text_never_cites() -> None:
+    reply = LLMAnswer(
+        answer="The sources do not mention this author.", sufficient_data=False
+    )
+
+    assert cited_numbers(reply, count=5) == []
 
 
 def test_answer_question_returns_only_cited_sources() -> None:
@@ -193,7 +197,7 @@ def api(monkeypatch: pytest.MonkeyPatch):
 def test_ask_endpoint_answers_with_sources(api) -> None:
     client = ollama(
         "explainable AI medicine",
-        {"answer": "Ahmad Chaddad [1].", "sufficient_data": True, "used_sources": [1]},
+        {"answer": "Ahmad Chaddad [1].", "sufficient_data": True},
     )
 
     response = api(neo4j_with(CHADDAD), client).post(
