@@ -31,6 +31,7 @@ def test_chat_sends_messages_without_thinking_and_returns_reply() -> None:
     assert body["think"] is False
     assert body["stream"] is False
     assert body["options"]["temperature"] == 0
+    assert body["options"]["num_ctx"] == 8192
     assert body["messages"] == [
         {"role": "system", "content": "Be brief."},
         {"role": "user", "content": "What is a graph?"},
