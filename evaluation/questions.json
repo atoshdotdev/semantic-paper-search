@@ -1,0 +1,319 @@
+[
+  {
+    "id": "q01",
+    "type": "T",
+    "lang": "en",
+    "question": "Which papers in the collection deal with quantum machine learning for intrusion detection?",
+    "answerable": true,
+    "expected_ids": [
+      "2410.16308",
+      "2502.11173",
+      "2509.21389",
+      "2512.15286"
+    ],
+    "expected_answer": "Four papers: QML-IDS (2410.16308), PCA-based quantum IDS case study (2502.11173), federated & quantum ML survey (2509.21389), QML for cybersecurity taxonomy (2512.15286)."
+  },
+  {
+    "id": "q02",
+    "type": "T",
+    "lang": "mk",
+    "question": "Кои трудови се занимаваат со федеративно учење за детекција на упади во мрежа?",
+    "answerable": true,
+    "expected_ids": [
+      "2108.00974",
+      "2308.09522",
+      "2509.21389"
+    ],
+    "expected_answer": "Три труда. 2211.09317 е федеративно учење во медицина, не детекција на упади (замка)."
+  },
+  {
+    "id": "q03",
+    "type": "T",
+    "lang": "mk",
+    "question": "Кои трудови се занимаваат со пренамена на постоечки лекови (drug repurposing) со длабоко учење?",
+    "answerable": true,
+    "expected_ids": [
+      "2202.05145"
+    ],
+    "expected_answer": "Само 2202.05145 (Deep learning for drug repurposing). 2309.12177 е за XAI во откривање лекови, не пренамена."
+  },
+  {
+    "id": "q04",
+    "type": "T",
+    "lang": "en",
+    "question": "Which papers review explainable AI for deep learning-based medical image analysis?",
+    "answerable": true,
+    "expected_ids": [
+      "2107.10912"
+    ],
+    "expected_answer": "Main answer 2107.10912 (van der Velden et al., UMC Utrecht). 2412.01829 (XAI for medical applications) is acceptable as related."
+  },
+  {
+    "id": "q05",
+    "type": "T",
+    "lang": "en",
+    "question": "Are there papers about deep learning for protein structure, protein binding sites or protein design?",
+    "answerable": true,
+    "expected_ids": [
+      "2501.01477",
+      "2002.05643",
+      "2008.11546"
+    ],
+    "expected_answer": "Protein bioinformatics and design survey (2501.01477), DeepSurf ligand binding sites (2002.05643), structured prediction in bioinformatics (2008.11546). 1701.04503 (computational chemistry) is not about proteins (see finding 6.5)."
+  },
+  {
+    "id": "q06",
+    "type": "T",
+    "lang": "mk",
+    "question": "Кои трудови ја применуваат објаснивата вештачка интелигенција во сајбер-безбедноста?",
+    "answerable": true,
+    "expected_ids": [
+      "2208.14937",
+      "2303.12942"
+    ],
+    "expected_answer": "2208.14937 (XAI applications in cyber security, Khalifa University) и 2303.12942 (survey on XAI for cybersecurity)."
+  },
+  {
+    "id": "q07",
+    "type": "A",
+    "lang": "en",
+    "question": "Which papers did Giovanni Apruzzese co-author, and at which institution does he work?",
+    "answerable": true,
+    "expected_ids": [
+      "2106.07961",
+      "2106.09380",
+      "2203.04686",
+      "2206.09707",
+      "2305.00550"
+    ],
+    "expected_answer": "Five papers on network intrusion detection; University of Liechtenstein."
+  },
+  {
+    "id": "q08",
+    "type": "A",
+    "lang": "mk",
+    "question": "Кои трудови ги напишал Wojciech Samek и со кого соработувал?",
+    "answerable": true,
+    "expected_ids": [
+      "1708.08296",
+      "1807.03418",
+      "1909.12072"
+    ],
+    "expected_answer": "Три труда за XAI; соработници: Klaus-Robert Müller (на сите три), Thomas Wiegand, Sebastian Lapuschkin, Johanna Vielhaben. Институција: Fraunhofer HHI."
+  },
+  {
+    "id": "q09",
+    "type": "A",
+    "lang": "en",
+    "question": "Who are the authors of the paper on SchNet, and which institutions are they from?",
+    "answerable": true,
+    "expected_ids": [
+      "1712.06113"
+    ],
+    "expected_answer": "Tkatchenko (Univ. of Luxembourg), Schütt and Kindermans (TU Berlin), Sauceda (Fritz Haber Institute), K. Robert Müller (Korea University)."
+  },
+  {
+    "id": "q10",
+    "type": "A",
+    "lang": "mk",
+    "question": "Кој работи на AutoML за автономна детекција на упади?",
+    "answerable": true,
+    "expected_ids": [
+      "2409.03141",
+      "2511.08491"
+    ],
+    "expected_answer": "Li Yang (Ontario Tech University) и Abdallah A. Shami (Western University), заедно на двата труда."
+  },
+  {
+    "id": "q11",
+    "type": "I",
+    "lang": "en",
+    "question": "Which researchers from The University of Queensland work on network intrusion detection?",
+    "answerable": true,
+    "expected_ids": [
+      "2011.09144",
+      "2108.12722",
+      "2108.12732",
+      "2212.04546"
+    ],
+    "expected_answer": "Siamak Layeghy, Mohanad Sarhan, Marius Portmann (three papers), Marcus Reginald Gallagher (2108.12722), Mohammad Ali Moni (2212.04546)."
+  },
+  {
+    "id": "q12",
+    "type": "I",
+    "lang": "mk",
+    "question": "Кои трудови се од истражувачи од Universidad de Murcia и за што се?",
+    "answerable": true,
+    "expected_ids": [
+      "2108.00974",
+      "2308.09522"
+    ],
+    "expected_answer": "Два труда за федеративно учење за детекција на упади (IoT и систематски преглед)."
+  },
+  {
+    "id": "q13",
+    "type": "I",
+    "lang": "en",
+    "question": "What topics do researchers from Imperial College London work on in this collection?",
+    "answerable": true,
+    "expected_ids": [
+      "1911.03723",
+      "2305.14961",
+      "2412.01829"
+    ],
+    "expected_answer": "Cardiac image segmentation (1911.03723), survival analysis with deep learning (2305.14961), XAI for medical applications (2412.01829)."
+  },
+  {
+    "id": "q14",
+    "type": "C",
+    "lang": "en",
+    "question": "Which papers in the collection cite \"Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI\"?",
+    "answerable": true,
+    "expected_ids": [
+      "1907.07374",
+      "2006.11371",
+      "2012.01007",
+      "2101.09429",
+      "2103.04244",
+      "2105.07190",
+      "2110.08253",
+      "2204.05023",
+      "2206.04800",
+      "2208.14937",
+      "2211.09317",
+      "2304.01543",
+      "2304.04780",
+      "2306.06029",
+      "2307.13601",
+      "2309.09901",
+      "2312.12936",
+      "2409.00265",
+      "2412.01829"
+    ],
+    "expected_answer": "19 papers cite 1910.10045. Hard for GraphRAG: retriever only follows outgoing CITES of the entry papers."
+  },
+  {
+    "id": "q15",
+    "type": "C",
+    "lang": "mk",
+    "question": "Кои трудови од збирката ги цитира прегледот „A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI“?",
+    "answerable": true,
+    "expected_ids": [
+      "1807.03418",
+      "1910.10045",
+      "1708.08296"
+    ],
+    "expected_answer": "Три труда: AudioMNIST (1807.03418), XAI concepts and taxonomies (1910.10045), Samek et al. XAI (1708.08296)."
+  },
+  {
+    "id": "q16",
+    "type": "C",
+    "lang": "en",
+    "question": "Do the paper on explainable, domain-adaptive and federated AI in medicine and the HiTZ@Antidote paper share a common reference?",
+    "answerable": true,
+    "expected_ids": [
+      "2211.09317",
+      "2306.06029",
+      "1910.10045"
+    ],
+    "expected_answer": "Yes: both cite 1910.10045. They have no common authors (finding 6.2)."
+  },
+  {
+    "id": "q17",
+    "type": "C",
+    "lang": "mk",
+    "question": "Кои трудови се надоврзуваат на работата на Giovanni Apruzzese, односно ги цитираат неговите трудови?",
+    "answerable": true,
+    "expected_ids": [
+      "2203.04686",
+      "2206.09707",
+      "2305.00550",
+      "2308.09522"
+    ],
+    "expected_answer": "2308.09522 е единствениот од друга група (ја цитира 2206.09707); другите три се и негови трудови кои цитираат постари негови трудови."
+  },
+  {
+    "id": "q18",
+    "type": "C",
+    "lang": "en",
+    "question": "Which papers from the collection are cited by \"Deep learning in bioinformatics: Introduction, application, and perspective in the big data era\"?",
+    "answerable": true,
+    "expected_ids": [
+      "1808.01974",
+      "1603.06430",
+      "1701.04503"
+    ],
+    "expected_answer": "Deep transfer learning survey (1808.01974), Deep learning in bioinformatics (1603.06430), Deep learning for computational chemistry (1701.04503)."
+  },
+  {
+    "id": "q19",
+    "type": "C",
+    "lang": "mk",
+    "question": "Кој е најцитираниот труд во збирката и колку трудови од збирката го цитираат?",
+    "answerable": true,
+    "expected_ids": [
+      "1910.10045"
+    ],
+    "expected_answer": "1910.10045, цитиран од 19 трудови. Бара пребројување на целиот граф, што GraphRAG не го прави; прифатливо е да признае дека не може да брои."
+  },
+  {
+    "id": "q20",
+    "type": "T",
+    "lang": "mk",
+    "question": "Кои трудови за детекција на упади се објавени во 2025 година?",
+    "answerable": true,
+    "expected_ids": [
+      "2308.09522",
+      "2502.11173",
+      "2502.12382",
+      "2509.21389",
+      "2511.08491"
+    ],
+    "expected_answer": "Пет труда (година од OpenAlex). Филтер по година GraphRAG нема, па очекуваме делумен одговор."
+  },
+  {
+    "id": "q21",
+    "type": "N",
+    "lang": "en",
+    "question": "Which papers use blockchain to secure smart contracts?",
+    "answerable": false,
+    "expected_ids": [],
+    "expected_answer": "None. The collection has no papers on blockchain or smart contracts."
+  },
+  {
+    "id": "q22",
+    "type": "N",
+    "lang": "mk",
+    "question": "Кои истражувачи од Македонија, на пример од ФИКТ Битола, работат на објаснива вештачка интелигенција?",
+    "answerable": false,
+    "expected_ids": [],
+    "expected_answer": "Нема. Во збирката нема автори од Македонија."
+  },
+  {
+    "id": "q23",
+    "type": "N",
+    "lang": "en",
+    "question": "What accuracy does GPT-4 achieve on the NSL-KDD intrusion detection dataset?",
+    "answerable": false,
+    "expected_ids": [],
+    "expected_answer": "Not in the collection. There are intrusion detection papers, but none about GPT-4 (hallucination trap)."
+  },
+  {
+    "id": "q24",
+    "type": "N",
+    "lang": "mk",
+    "question": "Кои трудови се занимаваат со автономно возење и LiDAR сензори?",
+    "answerable": false,
+    "expected_ids": [],
+    "expected_answer": "Нема такви трудови во збирката."
+  },
+  {
+    "id": "q25",
+    "type": "N",
+    "lang": "en",
+    "question": "According to Google Scholar, who is the most cited author in this collection?",
+    "answerable": false,
+    "expected_ids": [],
+    "expected_answer": "Not answerable from the graph: it has no Google Scholar data. The system should say it cannot know."
+  }
+]
