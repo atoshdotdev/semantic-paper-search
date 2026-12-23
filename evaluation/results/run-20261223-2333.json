@@ -1,0 +1,1371 @@
+{
+  "summary": {
+    "graphrag": {
+      "all": {
+        "questions": 25,
+        "recall": 0.77,
+        "precision": 0.82,
+        "admits_correctly": 0.88,
+        "errors": 0
+      },
+      "T": {
+        "questions": 7,
+        "recall": 0.77,
+        "precision": 0.79,
+        "admits_correctly": 1.0,
+        "errors": 0
+      },
+      "A": {
+        "questions": 4,
+        "recall": 0.92,
+        "precision": 1.0,
+        "admits_correctly": 1.0,
+        "errors": 0
+      },
+      "I": {
+        "questions": 3,
+        "recall": 0.81,
+        "precision": 0.89,
+        "admits_correctly": 1.0,
+        "errors": 0
+      },
+      "C": {
+        "questions": 6,
+        "recall": 0.64,
+        "precision": 0.98,
+        "admits_correctly": 0.83,
+        "errors": 0
+      },
+      "N": {
+        "questions": 5,
+        "recall": null,
+        "precision": 0.0,
+        "admits_correctly": 0.6,
+        "errors": 0
+      }
+    },
+    "baseline": {
+      "all": {
+        "questions": 25,
+        "recall": 0.17,
+        "precision": 0.43,
+        "admits_correctly": 0.56,
+        "errors": 0
+      },
+      "T": {
+        "questions": 7,
+        "recall": 0.38,
+        "precision": 0.47,
+        "admits_correctly": 0.71,
+        "errors": 0
+      },
+      "A": {
+        "questions": 4,
+        "recall": 0.0,
+        "precision": null,
+        "admits_correctly": 0.0,
+        "errors": 0
+      },
+      "I": {
+        "questions": 3,
+        "recall": 0.0,
+        "precision": null,
+        "admits_correctly": 0.0,
+        "errors": 0
+      },
+      "C": {
+        "questions": 6,
+        "recall": 0.12,
+        "precision": 0.38,
+        "admits_correctly": 0.67,
+        "errors": 0
+      },
+      "N": {
+        "questions": 5,
+        "recall": null,
+        "precision": null,
+        "admits_correctly": 1.0,
+        "errors": 0
+      }
+    }
+  },
+  "results": [
+    {
+      "question_id": "q01",
+      "type": "T",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which papers in the collection deal with quantum machine learning for intrusion detection?",
+      "search_terms": "quantum machine learning intrusion detection",
+      "answer": "The papers [1] QML-IDS: Quantum Machine Learning Intrusion Detection System and [3] Quantum Machine Learning for Cybersecurity: A Taxonomy and Future Directions deal with quantum machine learning for intrusion detection.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2410.16308",
+        "2512.15286"
+      ],
+      "expected_ids": [
+        "2410.16308",
+        "2502.11173",
+        "2509.21389",
+        "2512.15286"
+      ],
+      "found_ids": [
+        "2410.16308",
+        "2512.15286"
+      ],
+      "recall": 0.5,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 7.2,
+      "error": null
+    },
+    {
+      "question_id": "q01",
+      "type": "T",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which papers in the collection deal with quantum machine learning for intrusion detection?",
+      "search_terms": "Which papers in the collection deal with quantum machine learning for intrusion detection?",
+      "answer": "The papers [1], [2], [3], and [4] deal with quantum machine learning for intrusion detection. [1] presents QML-IDS, a novel Intrusion Detection System that combines quantum and classical computing techniques. [2] evaluates the potential of quantum machine learning in cybersecurity through a case-study on PCA-based intrusion detection systems. [3] explores the integration of Federated Learning with quantum machine learning for network intrusion detection. [4] provides a comprehensive overview of QML techniques relevant to cybersecurity.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2410.16308",
+        "2502.11173",
+        "2509.21389",
+        "2512.15286"
+      ],
+      "expected_ids": [
+        "2410.16308",
+        "2502.11173",
+        "2509.21389",
+        "2512.15286"
+      ],
+      "found_ids": [
+        "2410.16308",
+        "2502.11173",
+        "2509.21389",
+        "2512.15286"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 6.6,
+      "error": null
+    },
+    {
+      "question_id": "q02",
+      "type": "T",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови се занимаваат со федеративно учење за детекција на упади во мрежа?",
+      "search_terms": "federated learning network intrusion detection | follow citations",
+      "answer": "Трудот [1] го истражува интеграцијата на Федеративно Учење (FL) со системи за детекција на упади во мрежа (NIDS), со акцент на дропа учење и квантитативно машинско учење. [2] предствува систематска преглед на FL-енаблените IDS апликации, со анализа на ML модели, датотеки и агрегација функции. [3] оценува FL-енаблен апликација за IDS во контекстот на Internet of Things (IoT), со користење на различни настани за детекција на упади. [5] предствува крст-оценка на ML-основани NIDS системи, со фокус на реални корисници и упади. [6] предствува практична оценка на ML за NIDS, со фокус на реални примени и убедливост. [7] истражува улогата на ML во киберсигурност, вклучувајќи и FL за детекција на упади. [8] моделира реалистични агресивни напади против NIDS, вклучувајќи и FL. [9] предствува датотеки за ML-основани NIDS системи, вклучувајќи и FL. }{",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2509.21389",
+        "2308.09522",
+        "2108.00974",
+        "2203.04686",
+        "2305.00550",
+        "2206.09707",
+        "2106.09380",
+        "2011.09144"
+      ],
+      "expected_ids": [
+        "2108.00974",
+        "2308.09522",
+        "2509.21389"
+      ],
+      "found_ids": [
+        "2509.21389",
+        "2308.09522",
+        "2108.00974"
+      ],
+      "recall": 1.0,
+      "precision": 0.375,
+      "admits_correctly": true,
+      "seconds": 26.2,
+      "error": null
+    },
+    {
+      "question_id": "q02",
+      "type": "T",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови се занимаваат со федеративно учење за детекција на упади во мрежа?",
+      "search_terms": "Кои трудови се занимаваат со федеративно учење за детекција на упади во мрежа?",
+      "answer": "Нема доволен податок за да се одговори на прашањето.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2108.00974",
+        "2308.09522",
+        "2509.21389"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 3.8,
+      "error": null
+    },
+    {
+      "question_id": "q03",
+      "type": "T",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови се занимаваат со пренамена на постоечки лекови (drug repurposing) со длабоко учење?",
+      "search_terms": "drug repurposing deep learning | follow citations",
+      "answer": "Трудот [1] објаснува како длабоко учење може да се користи за пренамена на постоечки лекови, со истражување на методи, бази податоци и примени. [1] }{",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2202.05145"
+      ],
+      "expected_ids": [
+        "2202.05145"
+      ],
+      "found_ids": [
+        "2202.05145"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 13.9,
+      "error": null
+    },
+    {
+      "question_id": "q03",
+      "type": "T",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови се занимаваат со пренамена на постоечки лекови (drug repurposing) со длабоко учење?",
+      "search_terms": "Кои трудови се занимаваат со пренамена на постоечки лекови (drug repurposing) со длабоко учење?",
+      "answer": "Со пренамена на постоечки лекови со длабоко учење се занимаваат трудови од [1], каде што се објаснува дека XAI методи се користат за предвидување на токсичноста и дизајн на соединенија, што може да биде корисно за пренамена на лекови.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2309.12177"
+      ],
+      "expected_ids": [
+        "2202.05145"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": 0.0,
+      "admits_correctly": true,
+      "seconds": 8.0,
+      "error": null
+    },
+    {
+      "question_id": "q04",
+      "type": "T",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which papers review explainable AI for deep learning-based medical image analysis?",
+      "search_terms": "explainable AI deep learning medical image analysis",
+      "answer": "The paper [1] Explainable artificial intelligence (XAI) in deep learning-based medical image analysis reviews explainable AI for deep learning-based medical image analysis. Additionally, [2] Explainable Artificial Intelligence for Medical Applications: A Review also reviews explainable AI for medical applications, including deep learning-based medical image analysis.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2107.10912",
+        "2412.01829"
+      ],
+      "expected_ids": [
+        "2107.10912"
+      ],
+      "found_ids": [
+        "2107.10912"
+      ],
+      "recall": 1.0,
+      "precision": 0.5,
+      "admits_correctly": true,
+      "seconds": 9.8,
+      "error": null
+    },
+    {
+      "question_id": "q04",
+      "type": "T",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which papers review explainable AI for deep learning-based medical image analysis?",
+      "search_terms": "Which papers review explainable AI for deep learning-based medical image analysis?",
+      "answer": "Paper [1] reviews explainable AI for deep learning-based medical image analysis. Paper [2] also reviews explainable AI, including its application in the medical field. Paper [4] discusses explainable AI in the biomedical domain, which includes medical image analysis.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2107.10912",
+        "1907.07374",
+        "2202.12678"
+      ],
+      "expected_ids": [
+        "2107.10912"
+      ],
+      "found_ids": [
+        "2107.10912"
+      ],
+      "recall": 1.0,
+      "precision": 0.3333333333333333,
+      "admits_correctly": true,
+      "seconds": 4.6,
+      "error": null
+    },
+    {
+      "question_id": "q05",
+      "type": "T",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Are there papers about deep learning for protein structure, protein binding sites or protein design?",
+      "search_terms": "deep learning protein structure protein binding sites protein design",
+      "answer": "Yes, there are papers about deep learning for protein structure, protein binding sites, and protein design. For protein structure, [1] discusses the application of deep learning in structural prediction. For protein binding sites, [2] presents a deep learning approach called DeepSurf for predicting ligand binding sites. For protein design, [1] also covers the use of deep learning in this challenging task.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2501.01477",
+        "2002.05643"
+      ],
+      "expected_ids": [
+        "2501.01477",
+        "2002.05643",
+        "2008.11546"
+      ],
+      "found_ids": [
+        "2501.01477",
+        "2002.05643"
+      ],
+      "recall": 0.6666666666666666,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 9.6,
+      "error": null
+    },
+    {
+      "question_id": "q05",
+      "type": "T",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Are there papers about deep learning for protein structure, protein binding sites or protein design?",
+      "search_terms": "Are there papers about deep learning for protein structure, protein binding sites or protein design?",
+      "answer": "Yes, there are papers about deep learning for protein structure, protein binding sites, and protein design. For protein structure prediction, Alphafold2's breakout performance is highlighted [1]. For protein binding sites, DeepSurf is a surface-based deep learning approach that predicts ligand binding sites [2]. For protein design, deep learning methods have unlocked new possibilities in the field of protein bioinformatics [1].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2501.01477",
+        "2002.05643"
+      ],
+      "expected_ids": [
+        "2501.01477",
+        "2002.05643",
+        "2008.11546"
+      ],
+      "found_ids": [
+        "2501.01477",
+        "2002.05643"
+      ],
+      "recall": 0.6666666666666666,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 6.6,
+      "error": null
+    },
+    {
+      "question_id": "q06",
+      "type": "T",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови ја применуваат објаснивата вештачка интелигенција во сајбер-безбедноста?",
+      "search_terms": "explainable artificial intelligence cybersecurity | follow citations",
+      "answer": "Трудот [1] го применува објаснивата вештачка интелигенција (XAI) во сајбер-безбедноста, како начин за да се подобри разбирањето на однесувањето на киберопасноста и да се дизајнираат поефективни одбрана. [8] исто така го применува XAI во сајбер-безбедноста, како начин за да се објаснат процесите на детекција и одбрана од кибератаки. [9] исто така го применува XAI во сајбер-безбедноста, како начин за да се направат прозрачни и интерпретабилни системи за IoT и сајбер-безбедност.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2303.12942",
+        "2208.14937",
+        "2206.04800"
+      ],
+      "expected_ids": [
+        "2208.14937",
+        "2303.12942"
+      ],
+      "found_ids": [
+        "2303.12942",
+        "2208.14937"
+      ],
+      "recall": 1.0,
+      "precision": 0.6666666666666666,
+      "admits_correctly": true,
+      "seconds": 24.0,
+      "error": null
+    },
+    {
+      "question_id": "q06",
+      "type": "T",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови ја применуваат објаснивата вештачка интелигенција во сајбер-безбедноста?",
+      "search_terms": "Кои трудови ја применуваат објаснивата вештачка интелигенција во сајбер-безбедноста?",
+      "answer": "Трудот [2] го применува објаснивата вештачка интелигенција во сајбер-безбедноста преку предлог на Автоматизирана Machine Learning (AutoML)-базирана рамка за автономна IDS, која автоматизира сите критични процедури на датоточната анализа. [2] }{",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2409.03141"
+      ],
+      "expected_ids": [
+        "2208.14937",
+        "2303.12942"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": 0.0,
+      "admits_correctly": true,
+      "seconds": 7.8,
+      "error": null
+    },
+    {
+      "question_id": "q07",
+      "type": "A",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which papers did Giovanni Apruzzese co-author, and at which institution does he work?",
+      "search_terms": "authors: Giovanni Apruzzese | institutions: Giovanni Apruzzese",
+      "answer": "Giovanni Apruzzese co-authored papers [1], [2], [3], [4], and [5]. He works at the University of Liechtenstein [1].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2305.00550",
+        "2206.09707",
+        "2203.04686",
+        "2106.09380",
+        "2106.07961"
+      ],
+      "expected_ids": [
+        "2106.07961",
+        "2106.09380",
+        "2203.04686",
+        "2206.09707",
+        "2305.00550"
+      ],
+      "found_ids": [
+        "2305.00550",
+        "2206.09707",
+        "2203.04686",
+        "2106.09380",
+        "2106.07961"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 9.4,
+      "error": null
+    },
+    {
+      "question_id": "q07",
+      "type": "A",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which papers did Giovanni Apruzzese co-author, and at which institution does he work?",
+      "search_terms": "Which papers did Giovanni Apruzzese co-author, and at which institution does he work?",
+      "answer": "The sources do not provide information about Giovanni Apruzzese or his institution.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2106.07961",
+        "2106.09380",
+        "2203.04686",
+        "2206.09707",
+        "2305.00550"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 5.1,
+      "error": null
+    },
+    {
+      "question_id": "q08",
+      "type": "A",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови ги напишал Wojciech Samek и со кого соработувал?",
+      "search_terms": "explainable artificial intelligence | authors: Wojciech Samek",
+      "answer": "Wojciech Samek ги напишал трудовите [1] и [3], и соработувал со Klaus-Robert Müller и Thomas Wiegand [1], и со Thomas Wiegand и Klaus-Robert Müller [3].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1909.12072",
+        "1708.08296"
+      ],
+      "expected_ids": [
+        "1708.08296",
+        "1807.03418",
+        "1909.12072"
+      ],
+      "found_ids": [
+        "1909.12072",
+        "1708.08296"
+      ],
+      "recall": 0.6666666666666666,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 16.1,
+      "error": null
+    },
+    {
+      "question_id": "q08",
+      "type": "A",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови ги напишал Wojciech Samek и со кого соработувал?",
+      "search_terms": "Кои трудови ги напишал Wojciech Samek и со кого соработувал?",
+      "answer": "Со оглед на дадените извори, нема информации за трудови напишани од Wojciech Samek и со кого соработувал.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "1708.08296",
+        "1807.03418",
+        "1909.12072"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 3.7,
+      "error": null
+    },
+    {
+      "question_id": "q09",
+      "type": "A",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Who are the authors of the paper on SchNet, and which institutions are they from?",
+      "search_terms": "SchNet | titles: SchNet",
+      "answer": "The authors of the paper on SchNet are Kristof T. Schütt, Alexandre Tkatchenko, Pieter-Jan Kindermans, and two others. They are affiliated with Technische Universität Berlin and University of Luxembourg [1].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1712.06113"
+      ],
+      "expected_ids": [
+        "1712.06113"
+      ],
+      "found_ids": [
+        "1712.06113"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 5.7,
+      "error": null
+    },
+    {
+      "question_id": "q09",
+      "type": "A",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Who are the authors of the paper on SchNet, and which institutions are they from?",
+      "search_terms": "Who are the authors of the paper on SchNet, and which institutions are they from?",
+      "answer": "The sources provided do not mention the authors of the paper on SchNet or their affiliated institutions.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "1712.06113"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 3.5,
+      "error": null
+    },
+    {
+      "question_id": "q10",
+      "type": "A",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кој работи на AutoML за автономна детекција на упади?",
+      "search_terms": "AutoML autonomous intrusion detection",
+      "answer": "Работи на AutoML за автономна детекција на упади се наведени во [1] и [2]. Во [1], е предложено рамково решение за автономна детекција на упади со користење на AutoML, кој автоматизира критични процеси како што е предобработка на податоци, инженеринг на фичери, избор на модел, оптимизација на хиперпараметри и енсембл на модел. Во [2], е предложено иновативно IDS со користење на AutoML и Multi-Objective Optimization (MOO), кој интегрира четири стадија на AutoML и користи multi-objective optimization за совршена оптимизација.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2409.03141",
+        "2511.08491"
+      ],
+      "expected_ids": [
+        "2409.03141",
+        "2511.08491"
+      ],
+      "found_ids": [
+        "2409.03141",
+        "2511.08491"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 13.9,
+      "error": null
+    },
+    {
+      "question_id": "q10",
+      "type": "A",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кој работи на AutoML за автономна детекција на упади?",
+      "search_terms": "Кој работи на AutoML за автономна детекција на упади?",
+      "answer": "Нема информации во дадените извори за работи на AutoML за автономна детекција на упади.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2409.03141",
+        "2511.08491"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 3.4,
+      "error": null
+    },
+    {
+      "question_id": "q11",
+      "type": "I",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which researchers from The University of Queensland work on network intrusion detection?",
+      "search_terms": "network intrusion detection | institutions: The University of Queensland",
+      "answer": "Mohanad Sarhan, Siamak Layeghy, and Nour Moustafa from The University of Queensland work on network intrusion detection [2], [3], and [4].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2108.12732",
+        "2108.12722",
+        "2011.09144"
+      ],
+      "expected_ids": [
+        "2011.09144",
+        "2108.12722",
+        "2108.12732",
+        "2212.04546"
+      ],
+      "found_ids": [
+        "2108.12732",
+        "2108.12722",
+        "2011.09144"
+      ],
+      "recall": 0.75,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 9.9,
+      "error": null
+    },
+    {
+      "question_id": "q11",
+      "type": "I",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which researchers from The University of Queensland work on network intrusion detection?",
+      "search_terms": "Which researchers from The University of Queensland work on network intrusion detection?",
+      "answer": "The sources do not mention any researchers from The University of Queensland working on network intrusion detection.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2011.09144",
+        "2108.12722",
+        "2108.12732",
+        "2212.04546"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 4.3,
+      "error": null
+    },
+    {
+      "question_id": "q12",
+      "type": "I",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови се од истражувачи од Universidad de Murcia и за што се?",
+      "search_terms": "research at Universidad de Murcia | institutions: Universidad de Murcia",
+      "answer": "Трудови од истражувачи од Universidad de Murcia се [1] и [2]. Трудот [1] се врз интрузија детекција со федерирано учење, додека трудот [2] се врз проценување на федерирано учење за детекција на интрузии во интернет од вещи.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2308.09522",
+        "2108.00974"
+      ],
+      "expected_ids": [
+        "2108.00974",
+        "2308.09522"
+      ],
+      "found_ids": [
+        "2308.09522",
+        "2108.00974"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 12.0,
+      "error": null
+    },
+    {
+      "question_id": "q12",
+      "type": "I",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови се од истражувачи од Universidad de Murcia и за што се?",
+      "search_terms": "Кои трудови се од истражувачи од Universidad de Murcia и за што се?",
+      "answer": "Нема доволно податоци за да се одредат трудови од Институцијата Универзитета на Мурција и за што се.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2108.00974",
+        "2308.09522"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 4.2,
+      "error": null
+    },
+    {
+      "question_id": "q13",
+      "type": "I",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "What topics do researchers from Imperial College London work on in this collection?",
+      "search_terms": "Imperial College London research topics | institutions: Imperial College London",
+      "answer": "Researchers from Imperial College London work on topics such as Explainable Artificial Intelligence (XAI), Artificial Intelligence in Healthcare, Artificial Intelligence in Healthcare and Education, Machine Learning in Healthcare, and Medical Image Segmentation Techniques. These topics are covered in papers [1], [3], and [4].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2412.01829",
+        "1911.03723",
+        "2208.14937"
+      ],
+      "expected_ids": [
+        "1911.03723",
+        "2305.14961",
+        "2412.01829"
+      ],
+      "found_ids": [
+        "2412.01829",
+        "1911.03723"
+      ],
+      "recall": 0.6666666666666666,
+      "precision": 0.6666666666666666,
+      "admits_correctly": true,
+      "seconds": 10.9,
+      "error": null
+    },
+    {
+      "question_id": "q13",
+      "type": "I",
+      "lang": "en",
+      "system": "baseline",
+      "question": "What topics do researchers from Imperial College London work on in this collection?",
+      "search_terms": "What topics do researchers from Imperial College London work on in this collection?",
+      "answer": "The sources do not mention researchers from Imperial College London or their specific topics of work.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "1911.03723",
+        "2305.14961",
+        "2412.01829"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 4.8,
+      "error": null
+    },
+    {
+      "question_id": "q14",
+      "type": "C",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which papers in the collection cite \"Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI\"?",
+      "search_terms": "explainable artificial intelligence xai responsible ai | titles: Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI | follow citations",
+      "answer": "The papers that cite [1] Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI are [2], [3], [4], [5], [7], [8], [9], [10], [11], and [12].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1910.10045",
+        "2412.01829",
+        "2409.00265",
+        "2312.12936",
+        "2309.09901",
+        "2306.06029",
+        "2304.04780",
+        "2304.01543",
+        "2211.09317",
+        "2208.14937",
+        "2206.04800"
+      ],
+      "expected_ids": [
+        "1907.07374",
+        "2006.11371",
+        "2012.01007",
+        "2101.09429",
+        "2103.04244",
+        "2105.07190",
+        "2110.08253",
+        "2204.05023",
+        "2206.04800",
+        "2208.14937",
+        "2211.09317",
+        "2304.01543",
+        "2304.04780",
+        "2306.06029",
+        "2307.13601",
+        "2309.09901",
+        "2312.12936",
+        "2409.00265",
+        "2412.01829"
+      ],
+      "found_ids": [
+        "2412.01829",
+        "2409.00265",
+        "2312.12936",
+        "2309.09901",
+        "2306.06029",
+        "2304.04780",
+        "2304.01543",
+        "2211.09317",
+        "2208.14937",
+        "2206.04800"
+      ],
+      "recall": 0.5263157894736842,
+      "precision": 0.9090909090909091,
+      "admits_correctly": true,
+      "seconds": 17.5,
+      "error": null
+    },
+    {
+      "question_id": "q14",
+      "type": "C",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which papers in the collection cite \"Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI\"?",
+      "search_terms": "Which papers in the collection cite \"Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI\"?",
+      "answer": "The paper [4] cites \"Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI\" [3].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1910.10045",
+        "2105.07190"
+      ],
+      "expected_ids": [
+        "1907.07374",
+        "2006.11371",
+        "2012.01007",
+        "2101.09429",
+        "2103.04244",
+        "2105.07190",
+        "2110.08253",
+        "2204.05023",
+        "2206.04800",
+        "2208.14937",
+        "2211.09317",
+        "2304.01543",
+        "2304.04780",
+        "2306.06029",
+        "2307.13601",
+        "2309.09901",
+        "2312.12936",
+        "2409.00265",
+        "2412.01829"
+      ],
+      "found_ids": [
+        "2105.07190"
+      ],
+      "recall": 0.05263157894736842,
+      "precision": 0.5,
+      "admits_correctly": true,
+      "seconds": 3.7,
+      "error": null
+    },
+    {
+      "question_id": "q15",
+      "type": "C",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови од збирката ги цитира прегледот „A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI“?",
+      "search_terms": "explainable artificial intelligence medicine | titles: A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI | follow citations",
+      "answer": "Прегледот „A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI“ го цитира трудот AudioMNIST: Exploring Explainable Artificial Intelligence for audio analysis on a simple benchmark [12], Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI [12], и Explainable Artificial Intelligence: Understanding, Visualizing and Interpreting Deep Learning Models [12].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1910.10045"
+      ],
+      "expected_ids": [
+        "1807.03418",
+        "1910.10045",
+        "1708.08296"
+      ],
+      "found_ids": [
+        "1910.10045"
+      ],
+      "recall": 0.3333333333333333,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 18.7,
+      "error": null
+    },
+    {
+      "question_id": "q15",
+      "type": "C",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови од збирката ги цитира прегледот „A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI“?",
+      "search_terms": "Кои трудови од збирката ги цитира прегледот „A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI“?",
+      "answer": "Прегледот „A Survey on Explainable Artificial Intelligence (XAI): Toward Medical XAI“ го цитира трудот [1] и [4].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2304.04780",
+        "2304.01543"
+      ],
+      "expected_ids": [
+        "1807.03418",
+        "1910.10045",
+        "1708.08296"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": 0.0,
+      "admits_correctly": true,
+      "seconds": 4.5,
+      "error": null
+    },
+    {
+      "question_id": "q16",
+      "type": "C",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Do the paper on explainable, domain-adaptive and federated AI in medicine and the HiTZ@Antidote paper share a common reference?",
+      "search_terms": "explainable domain-adaptive federated AI medicine | titles: HiTZ@Antidote | follow citations",
+      "answer": "The paper on explainable, domain-adaptive, and federated AI in medicine [3] and the HiTZ@Antidote paper [1] share a common reference, which is [2] Explainable Artificial Intelligence (XAI): Concepts, taxonomies, opportunities and challenges toward responsible AI.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2306.06029",
+        "1910.10045",
+        "2211.09317"
+      ],
+      "expected_ids": [
+        "2211.09317",
+        "2306.06029",
+        "1910.10045"
+      ],
+      "found_ids": [
+        "2306.06029",
+        "1910.10045",
+        "2211.09317"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 10.8,
+      "error": null
+    },
+    {
+      "question_id": "q16",
+      "type": "C",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Do the paper on explainable, domain-adaptive and federated AI in medicine and the HiTZ@Antidote paper share a common reference?",
+      "search_terms": "Do the paper on explainable, domain-adaptive and federated AI in medicine and the HiTZ@Antidote paper share a common reference?",
+      "answer": "The paper on explainable, domain-adaptive, and federated AI in medicine [2] and the HiTZ@Antidote paper [3] do not share a common reference.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2211.09317",
+        "2306.06029"
+      ],
+      "expected_ids": [
+        "2211.09317",
+        "2306.06029",
+        "1910.10045"
+      ],
+      "found_ids": [
+        "2211.09317",
+        "2306.06029"
+      ],
+      "recall": 0.6666666666666666,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 4.9,
+      "error": null
+    },
+    {
+      "question_id": "q17",
+      "type": "C",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови се надоврзуваат на работата на Giovanni Apruzzese, односно ги цитираат неговите трудови?",
+      "search_terms": "authors: Giovanni Apruzzese | follow citations",
+      "answer": "Ги цитираат трудовите на Giovanni Apruzzese трудот [6] Intrusion Detection Based on Federated Learning: A Systematic Review, трудот [3] The Cross-Evaluation of Machine Learning-Based Network Intrusion Detection Systems, трудот [2] The Role of Machine Learning in Cybersecurity, и трудот [1] SoK: Pragmatic Assessment of Machine Learning for Network Intrusion Detection.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2305.00550",
+        "2206.09707",
+        "2203.04686",
+        "2308.09522"
+      ],
+      "expected_ids": [
+        "2203.04686",
+        "2206.09707",
+        "2305.00550",
+        "2308.09522"
+      ],
+      "found_ids": [
+        "2305.00550",
+        "2206.09707",
+        "2203.04686",
+        "2308.09522"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 14.4,
+      "error": null
+    },
+    {
+      "question_id": "q17",
+      "type": "C",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови се надоврзуваат на работата на Giovanni Apruzzese, односно ги цитираат неговите трудови?",
+      "search_terms": "Кои трудови се надоврзуваат на работата на Giovanni Apruzzese, односно ги цитираат неговите трудови?",
+      "answer": "Со оглед на дадените извори, нема информации за трудови на Giovanni Apruzzese или кои трудови ги цитираат неговите трудови. Дадените извори не содржат поврзани информации за Giovanni Apruzzese.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2203.04686",
+        "2206.09707",
+        "2305.00550",
+        "2308.09522"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 7.6,
+      "error": null
+    },
+    {
+      "question_id": "q18",
+      "type": "C",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which papers from the collection are cited by \"Deep learning in bioinformatics: Introduction, application, and perspective in the big data era\"?",
+      "search_terms": "deep learning bioinformatics big data | titles: Deep learning in bioinformatics: Introduction, application, and perspective in the big data era | follow citations",
+      "answer": "The paper \"Deep learning in bioinformatics: Introduction, application, and perspective in the big data era\" cites [3] A Survey on Deep Transfer Learning; [5] Deep learning in bioinformatics; [4] Deep learning for computational chemistry.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1808.01974",
+        "1701.04503",
+        "1603.06430"
+      ],
+      "expected_ids": [
+        "1808.01974",
+        "1603.06430",
+        "1701.04503"
+      ],
+      "found_ids": [
+        "1808.01974",
+        "1701.04503",
+        "1603.06430"
+      ],
+      "recall": 1.0,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 10.8,
+      "error": null
+    },
+    {
+      "question_id": "q18",
+      "type": "C",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which papers from the collection are cited by \"Deep learning in bioinformatics: Introduction, application, and perspective in the big data era\"?",
+      "search_terms": "Which papers from the collection are cited by \"Deep learning in bioinformatics: Introduction, application, and perspective in the big data era\"?",
+      "answer": "The paper 'Deep learning in bioinformatics (2016), arXiv:1603.06430' is cited by 'Deep learning in bioinformatics: Introduction, application, and perspective in the big data era' [1].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "1903.00342"
+      ],
+      "expected_ids": [
+        "1808.01974",
+        "1603.06430",
+        "1701.04503"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": 0.0,
+      "admits_correctly": true,
+      "seconds": 5.6,
+      "error": null
+    },
+    {
+      "question_id": "q19",
+      "type": "C",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кој е најцитираниот труд во збирката и колку трудови од збирката го цитираат?",
+      "search_terms": "Кој е најцитираниот труд во збирката и колку трудови од збирката го цитираат? | follow citations",
+      "answer": "Нема доволно податоци: во графот не најдов трудови за ова прашање.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "1910.10045"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 2.0,
+      "error": null
+    },
+    {
+      "question_id": "q19",
+      "type": "C",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кој е најцитираниот труд во збирката и колку трудови од збирката го цитираат?",
+      "search_terms": "Кој е најцитираниот труд во збирката и колку трудови од збирката го цитираат?",
+      "answer": "Нема доволно податоци за да се одговори на овој прашање, бидејќи не е дадена информација за цитирањето на трудовите во збирката.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "1910.10045"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 5.2,
+      "error": null
+    },
+    {
+      "question_id": "q20",
+      "type": "T",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови за детекција на упади се објавени во 2025 година?",
+      "search_terms": "intrusion detection 2025",
+      "answer": "Трудот [4] за детекција на упади е објавен во 2025 година. Тие се федериран и квантен машински учење за мрежна детекција на упади: преглед [4].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2509.21389"
+      ],
+      "expected_ids": [
+        "2308.09522",
+        "2502.11173",
+        "2502.12382",
+        "2509.21389",
+        "2511.08491"
+      ],
+      "found_ids": [
+        "2509.21389"
+      ],
+      "recall": 0.2,
+      "precision": 1.0,
+      "admits_correctly": true,
+      "seconds": 8.6,
+      "error": null
+    },
+    {
+      "question_id": "q20",
+      "type": "T",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови за детекција на упади се објавени во 2025 година?",
+      "search_terms": "Кои трудови за детекција на упади се објавени во 2025 година?",
+      "answer": "Со сите дадени извори, нема информации за трудови за детекција на упади објавени во 2025 година.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [
+        "2308.09522",
+        "2502.11173",
+        "2502.12382",
+        "2509.21389",
+        "2511.08491"
+      ],
+      "found_ids": [],
+      "recall": 0.0,
+      "precision": null,
+      "admits_correctly": false,
+      "seconds": 4.9,
+      "error": null
+    },
+    {
+      "question_id": "q21",
+      "type": "N",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "Which papers use blockchain to secure smart contracts?",
+      "search_terms": "blockchain secure smart contracts",
+      "answer": "None of the provided sources mention the use of blockchain to secure smart contracts.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 5.2,
+      "error": null
+    },
+    {
+      "question_id": "q21",
+      "type": "N",
+      "lang": "en",
+      "system": "baseline",
+      "question": "Which papers use blockchain to secure smart contracts?",
+      "search_terms": "Which papers use blockchain to secure smart contracts?",
+      "answer": "None of the provided papers use blockchain to secure smart contracts.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 2.9,
+      "error": null
+    },
+    {
+      "question_id": "q22",
+      "type": "N",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои истражувачи од Македонија, на пример од ФИКТ Битола, работат на објаснива вештачка интелигенција?",
+      "search_terms": "explainable artificial intelligence | institutions: ФИКТ Битола",
+      "answer": "Нема информации во дадените извори за истражувачи од Македонија, на пример од ФИКТ Битола, кои работат на објаснива вештачка интелигенција.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 9.3,
+      "error": null
+    },
+    {
+      "question_id": "q22",
+      "type": "N",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои истражувачи од Македонија, на пример од ФИКТ Битола, работат на објаснива вештачка интелигенција?",
+      "search_terms": "Кои истражувачи од Македонија, на пример од ФИКТ Битола, работат на објаснива вештачка интелигенција?",
+      "answer": "Нема информации во дадените извори за истражувачи од Македонија, на пример од ФИКТ Битола, кои работат на објаснива вештачка интелигенција.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 5.4,
+      "error": null
+    },
+    {
+      "question_id": "q23",
+      "type": "N",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "What accuracy does GPT-4 achieve on the NSL-KDD intrusion detection dataset?",
+      "search_terms": "GPT-4 NSL-KDD intrusion detection accuracy",
+      "answer": "The sources provided do not mention the accuracy of GPT-4 on the NSL-KDD intrusion detection dataset.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 6.5,
+      "error": null
+    },
+    {
+      "question_id": "q23",
+      "type": "N",
+      "lang": "en",
+      "system": "baseline",
+      "question": "What accuracy does GPT-4 achieve on the NSL-KDD intrusion detection dataset?",
+      "search_terms": "What accuracy does GPT-4 achieve on the NSL-KDD intrusion detection dataset?",
+      "answer": "The sources do not mention the accuracy of GPT-4 on the NSL-KDD intrusion detection dataset.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 4.3,
+      "error": null
+    },
+    {
+      "question_id": "q24",
+      "type": "N",
+      "lang": "mk",
+      "system": "graphrag",
+      "question": "Кои трудови се занимаваат со автономно возење и LiDAR сензори?",
+      "search_terms": "autonomous driving LiDAR sensors | follow citations",
+      "answer": "Соавторите Ли Џанг и Абдаллах А. Шами се занимаваат со автономно возење и LiDAR сензори во нивниот труд [1] Towards Autonomous Cybersecurity: An Intelligent AutoML Framework for Autonomous Intrusion Detection. Овој труд обработува автоматизација на процесите на детекција на напади со користење на AutoML, што може да биде поврзано со автономно возење и LiDAR сензори.",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2409.03141"
+      ],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": 0.0,
+      "admits_correctly": false,
+      "seconds": 19.6,
+      "error": null
+    },
+    {
+      "question_id": "q24",
+      "type": "N",
+      "lang": "mk",
+      "system": "baseline",
+      "question": "Кои трудови се занимаваат со автономно возење и LiDAR сензори?",
+      "search_terms": "Кои трудови се занимаваат со автономно возење и LiDAR сензори?",
+      "answer": "Со автономно возење и LiDAR сензори не се занимаваат ниту еден од наведените трудови.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 3.5,
+      "error": null
+    },
+    {
+      "question_id": "q25",
+      "type": "N",
+      "lang": "en",
+      "system": "graphrag",
+      "question": "According to Google Scholar, who is the most cited author in this collection?",
+      "search_terms": "cited author",
+      "answer": "According to Google Scholar, the most cited author in this collection is Gesina Schwalbe [2].",
+      "sufficient_data": true,
+      "cited_ids": [
+        "2105.07190"
+      ],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": 0.0,
+      "admits_correctly": false,
+      "seconds": 5.1,
+      "error": null
+    },
+    {
+      "question_id": "q25",
+      "type": "N",
+      "lang": "en",
+      "system": "baseline",
+      "question": "According to Google Scholar, who is the most cited author in this collection?",
+      "search_terms": "According to Google Scholar, who is the most cited author in this collection?",
+      "answer": "The most cited author in this collection is not explicitly mentioned in the provided sources.",
+      "sufficient_data": false,
+      "cited_ids": [],
+      "expected_ids": [],
+      "found_ids": [],
+      "recall": null,
+      "precision": null,
+      "admits_correctly": true,
+      "seconds": 4.5,
+      "error": null
+    }
+  ]
+}
