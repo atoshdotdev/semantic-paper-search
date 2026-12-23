@@ -16,7 +16,7 @@ from semantic_paper_search.graphrag.answer import (
 )
 from semantic_paper_search.graphrag.clients import get_http, get_neo4j, get_settings
 from semantic_paper_search.graphrag.config import GraphRAGSettings
-from semantic_paper_search.graphrag.retriever import PaperFacts, QueryPlan
+from semantic_paper_search.graphrag.retriever import NEIGHBORS, PaperFacts, QueryPlan
 from semantic_paper_search.main import app
 
 SETTINGS = GraphRAGSettings(
@@ -53,7 +53,9 @@ def neo4j_with(*rows: dict) -> Mock:
     """A fake Neo4j: every search finds all `rows`, the facts query returns them."""
 
     def execute_query(cypher: str, **kwargs):
-        if "UNWIND" in cypher:
+        if cypher == NEIGHBORS:
+            data = []
+        elif "UNWIND" in cypher:
             data = [row for row in rows if row["arxiv_id"] in kwargs["ids"]]
         else:
             data = [{"id": row["arxiv_id"]} for row in rows]
@@ -99,6 +101,7 @@ def test_plan_query_keeps_the_entities_from_the_llm() -> None:
 
     assert plan.authors == ["Wojciech Samek"]
     assert plan.keywords == ""
+    assert plan.follow_citations is False
 
 
 def test_plan_query_adds_titles_quoted_in_the_question() -> None:
@@ -135,10 +138,33 @@ def test_build_context_numbers_papers_with_their_graph_facts() -> None:
         "arXiv:2211.09317\n"
         "Authors: Ahmad Chaddad (École de Technologie Supérieure)\n"
         "Topics: Explainable Artificial Intelligence (XAI)\n"
-        "Cites: HiTZ@Antidote\n"
+        "Cites: [2] HiTZ@Antidote\n"
         "Abstract: Trust in medicine."
     )
     assert "\n\n[2] HiTZ@Antidote (2023), arXiv:2306.06029" in context
+
+
+def test_build_context_shows_citations_in_both_directions() -> None:
+    hitz = {
+        **HITZ,
+        "cited_by": [
+            {"arxiv_id": "2211.09317", "title": "Explainable AI in Medicine"},
+            {"arxiv_id": "9999.00001", "title": "Not a source"},
+        ],
+    }
+
+    context = build_context([PaperFacts(**CHADDAD), PaperFacts(**hitz)])
+
+    assert "Cited by: [1] Explainable AI in Medicine; Not a source" in context
+
+
+def test_build_context_shortens_long_citation_lists() -> None:
+    many = [{"arxiv_id": f"2401.{n:05d}", "title": f"P{n}"} for n in range(15)]
+
+    context = build_context([PaperFacts(**{**HITZ, "cited_by": many})])
+
+    assert "P11; and 3 more" in context
+    assert "P12" not in context
 
 
 def test_build_context_names_at_most_three_authors() -> None:

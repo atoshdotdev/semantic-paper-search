@@ -14,7 +14,12 @@ from pydantic import BaseModel
 
 from semantic_paper_search.graphrag.config import GraphRAGSettings
 from semantic_paper_search.graphrag.llm import LLMError, chat_json
-from semantic_paper_search.graphrag.retriever import PaperFacts, QueryPlan, retrieve
+from semantic_paper_search.graphrag.retriever import (
+    CitedPaper,
+    PaperFacts,
+    QueryPlan,
+    retrieve,
+)
 from semantic_paper_search.graphrag.schemas import (
     AskResponse,
     AuthorRef,
@@ -25,6 +30,8 @@ ABSTRACT_CHARS = 1200
 MAX_AUTHORS = 3
 CYRILLIC = re.compile(r"[\u0400-\u04ff]")
 CITATION = re.compile(r"\[(\d+)\]")
+# At most this many papers per "Cites" or "Cited by" line.
+MAX_LINKS = 12
 # A title quoted in the question: „…“ in Macedonian, "…" or “…” in English.
 QUOTED = re.compile(r'[„“"]([^„“”"]{8,})[“”"]')
 
@@ -36,6 +43,8 @@ Fields:
 - authors: names of people that the question mentions.
 - institutions: universities, institutes or companies that the question mentions.
 - titles: paper titles that the question quotes.
+- follow_citations: true when the question asks which papers cite, are cited
+  by, build on, or share references with a paper or an author; otherwise false.
 Rules:
 1. Keep every subject term from the question in keywords, including adjectives
    such as explainable, federated, or deep. They narrow the search.
@@ -48,10 +57,13 @@ Rules:
 Example question: Кои истражувачи работат на објаснива вештачка интелигенција
 во медицината?
 Example plan: {"keywords": "explainable artificial intelligence medicine",
-"authors": [], "institutions": [], "titles": []}
+"authors": [], "institutions": [], "titles": [], "follow_citations": false}
 Example question: Which papers did Jane Doe from Example University write?
 Example plan: {"keywords": "", "authors": ["Jane Doe"],
-"institutions": ["Example University"], "titles": []}"""
+"institutions": ["Example University"], "titles": [], "follow_citations": false}
+Example question: Кои трудови го цитираат трудот „Graphs for Everyone“?
+Example plan: {"keywords": "", "authors": [], "institutions": [],
+"titles": ["Graphs for Everyone"], "follow_citations": true}"""
 
 ANSWER_SYSTEM = """\
 You answer questions about scientific papers using only the numbered sources
@@ -69,7 +81,11 @@ Rules:
 6. If the sources do not answer the question, set sufficient_data to false and
    say briefly what is missing.
 7. Write the answer in the same language as the question.
-8. Keep the answer short: at most six sentences."""
+8. Keep the answer short: at most six sentences. A list of papers may go in one
+   sentence, each paper followed by its own citation.
+9. "Cites" lists the papers that this paper cites; "Cited by" lists the papers
+   that cite this paper. A number there, like [2], means that paper is also a
+   source: cite that number whenever you name that paper."""
 
 
 NO_PAPERS = {
@@ -112,8 +128,22 @@ def shorten(text: str, limit: int = ABSTRACT_CHARS) -> str:
     return text[:limit].rsplit(" ", 1)[0] + " …"
 
 
+def links(papers: list[CitedPaper], numbers: dict[str, int]) -> str:
+    """Linked papers by title, with their source number when they are a source."""
+    names = [
+        f"[{numbers[paper.arxiv_id]}] {paper.title}"
+        if paper.arxiv_id in numbers
+        else paper.title
+        for paper in papers[:MAX_LINKS]
+    ]
+    if len(papers) > MAX_LINKS:
+        names.append(f"and {len(papers) - MAX_LINKS} more")
+    return "; ".join(names)
+
+
 def build_context(papers: list[PaperFacts]) -> str:
     """Number each paper and write its graph facts as plain text for the LLM."""
+    numbers = {paper.arxiv_id: n for n, paper in enumerate(papers, start=1)}
     blocks = []
     for number, paper in enumerate(papers, start=1):
         authors = "; ".join(
@@ -131,7 +161,9 @@ def build_context(papers: list[PaperFacts]) -> str:
             f"Topics: {', '.join(paper.topics) or 'none'}",
         ]
         if paper.cites:
-            lines.append("Cites: " + "; ".join(cited.title for cited in paper.cites))
+            lines.append(f"Cites: {links(paper.cites, numbers)}")
+        if paper.cited_by:
+            lines.append(f"Cited by: {links(paper.cited_by, numbers)}")
         if paper.abstract:
             lines.append(f"Abstract: {shorten(paper.abstract)}")
         blocks.append("\n".join(lines))

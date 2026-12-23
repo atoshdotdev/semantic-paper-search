@@ -27,8 +27,8 @@ def _ask_ollama(
         ],
         "stream": False,
         "think": False,
-        "options": {"temperature": 0, "num_ctx": settings.ollama_num_ctx},    
-        }
+        "options": {"temperature": 0, "num_ctx": settings.ollama_num_ctx},
+    }
     if output_format is not None:
         body["format"] = output_format
     try:

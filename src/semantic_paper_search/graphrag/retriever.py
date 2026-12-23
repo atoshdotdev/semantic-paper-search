@@ -10,6 +10,8 @@ AUTHOR_INDEX = "author_name"
 INSTITUTION_INDEX = "institution_name"
 # Entity matches come first, then keyword matches; the LLM sees at most this many.
 MAX_PAPERS = 8
+# A question about citations also brings the cited and citing papers, so more fit.
+MAX_WITH_CITATIONS = 12
 
 # OpenAlex marks each author as first, middle, or last on the paper.
 AUTHOR_ORDER = {"first": 0, "middle": 1, "last": 2}
@@ -35,6 +37,13 @@ WITH i ORDER BY score DESC LIMIT 3
 MATCH (:Author)-[r:AFFILIATED_WITH]->(i)
 RETURN DISTINCT r.publication_id AS id ORDER BY id DESC LIMIT $limit
 """
+# One step along CITES in both directions: papers they cite and papers citing them.
+NEIGHBORS = """
+UNWIND $ids AS start
+MATCH (:Publication {arxiv_id: start})-[:CITES]-(n:Publication)
+WHERE NOT n.arxiv_id IN $ids
+RETURN DISTINCT n.arxiv_id AS id ORDER BY id DESC LIMIT $limit
+"""
 PAPER_FACTS = """
 UNWIND range(0, size($ids) - 1) AS rank
 MATCH (p:Publication {arxiv_id: $ids[rank]})
@@ -51,7 +60,9 @@ RETURN p.arxiv_id AS arxiv_id, p.title AS title, p.year AS year, p.url AS url,
        }] AS authors,
        [(p)-[:HAS_TOPIC]->(t:Topic) | t.name] AS topics,
        [(p)-[:CITES]->(c:Publication) | {arxiv_id: c.arxiv_id, title: c.title}]
-           AS cites
+           AS cites,
+       [(c:Publication)-[:CITES]->(p) | {arxiv_id: c.arxiv_id, title: c.title}]
+           AS cited_by
 ORDER BY rank
 """
 
@@ -63,6 +74,7 @@ class QueryPlan(BaseModel):
     authors: list[str] = []
     institutions: list[str] = []
     titles: list[str] = []
+    follow_citations: bool = False
 
     def describe(self) -> str:
         parts = [self.keywords] if self.keywords else []
@@ -73,6 +85,8 @@ class QueryPlan(BaseModel):
         ):
             if names:
                 parts.append(f"{label}: {'; '.join(names)}")
+        if self.follow_citations:
+            parts.append("follow citations")
         return " | ".join(parts)
 
 
@@ -97,6 +111,7 @@ class PaperFacts(BaseModel):
     authors: list[AuthorFact] = []
     topics: list[str] = []
     cites: list[CitedPaper] = []
+    cited_by: list[CitedPaper] = []
 
 
 def lucene_query(text: str) -> str:
@@ -121,26 +136,43 @@ def find_ids(driver: Driver, query: str, index: str, text: str, limit: int) -> l
     return [record.data()["id"] for record in records]
 
 
+def find_neighbors(driver: Driver, ids: list[str], limit: int) -> list[str]:
+    if not ids:
+        return []
+    records, _, _ = driver.execute_query(NEIGHBORS, ids=ids, limit=limit)
+    return [record.data()["id"] for record in records]
+
+
 def retrieve(driver: Driver, plan: QueryPlan, limit: int = 5) -> list[PaperFacts]:
     """Papers for the plan, each with its authors, topics and citations.
 
     Entities enter the graph directly: a quoted title finds its paper, an author
     finds the papers they wrote, an institution finds its authors' papers. The
-    keywords then search titles and abstracts, as before.
+    keywords then search titles and abstracts, as before. For a question about
+    citations, the papers found are followed one step along CITES, so the cited
+    and citing papers become sources too.
     """
-    ids: list[str] = []
+    entities: list[str] = []
     for title in plan.titles:
-        ids += find_ids(driver, FIND_BY_TEXT, FULLTEXT_INDEX, all_terms(title), 1)
+        entities += find_ids(driver, FIND_BY_TEXT, FULLTEXT_INDEX, all_terms(title), 1)
     for name in plan.authors:
-        ids += find_ids(driver, FIND_BY_AUTHOR, AUTHOR_INDEX, all_terms(name), limit)
+        entities += find_ids(
+            driver, FIND_BY_AUTHOR, AUTHOR_INDEX, all_terms(name), limit
+        )
     for name in plan.institutions:
-        ids += find_ids(
+        entities += find_ids(
             driver, FIND_BY_INSTITUTION, INSTITUTION_INDEX, all_terms(name), limit
         )
-    ids += find_ids(
+    keywords = find_ids(
         driver, FIND_BY_TEXT, FULLTEXT_INDEX, lucene_query(plan.keywords), limit
     )
-    ids = list(dict.fromkeys(ids))[:MAX_PAPERS]
+    ids = list(dict.fromkeys(entities))
+    cap = MAX_PAPERS
+    if plan.follow_citations:
+        cap = MAX_WITH_CITATIONS
+        start = ids or list(dict.fromkeys(keywords))
+        ids = [*start, *find_neighbors(driver, start, cap)]
+    ids = list(dict.fromkeys([*ids, *keywords]))[:cap]
     if not ids:
         return []
     records, _, _ = driver.execute_query(PAPER_FACTS, ids=ids)

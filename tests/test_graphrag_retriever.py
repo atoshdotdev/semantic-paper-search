@@ -7,6 +7,8 @@ from semantic_paper_search.graphrag.retriever import (
     FULLTEXT_INDEX,
     INSTITUTION_INDEX,
     MAX_PAPERS,
+    MAX_WITH_CITATIONS,
+    NEIGHBORS,
     QueryPlan,
     all_terms,
     lucene_query,
@@ -34,12 +36,19 @@ ROW = {
 }
 
 
-def driver_returning(*rows: dict, ids: dict[str, list[str]] | None = None) -> Mock:
-    """A fake Neo4j: search queries return IDs per index, the facts query `rows`."""
+def driver_returning(
+    *rows: dict,
+    ids: dict[str, list[str]] | None = None,
+    neighbors: list[str] = (),
+) -> Mock:
+    """A fake Neo4j: searches return IDs per index, NEIGHBORS returns `neighbors`,
+    and the facts query returns `rows`."""
     found = ids if ids is not None else {FULLTEXT_INDEX: [r["arxiv_id"] for r in rows]}
 
     def execute_query(cypher: str, **kwargs):
-        if "UNWIND" in cypher:
+        if cypher == NEIGHBORS:
+            data = [{"id": arxiv_id} for arxiv_id in neighbors][: kwargs["limit"]]
+        elif "UNWIND" in cypher:
             data = [row for row in rows if row["arxiv_id"] in kwargs["ids"]]
         else:
             matches = found.get(kwargs["index"], [])[: kwargs["limit"]]
@@ -143,6 +152,68 @@ def test_retrieve_keeps_at_most_max_papers() -> None:
     assert len(driver.execute_query.call_args_list[-1].kwargs["ids"]) == MAX_PAPERS
 
 
+def facts_ids(driver: Mock) -> list[str]:
+    return driver.execute_query.call_args_list[-1].kwargs["ids"]
+
+
+def test_retrieve_follows_citations_from_the_entity_papers() -> None:
+    driver = driver_returning(
+        ids={FULLTEXT_INDEX: ["1907.07374", "2002.00001"]},
+        neighbors=["1910.10045", "1807.03418"],
+    )
+    plan = QueryPlan(keywords="xai", titles=["A Survey on XAI"], follow_citations=True)
+
+    retrieve(driver, plan)
+
+    neighbor_call = next(
+        call
+        for call in driver.execute_query.call_args_list
+        if call.args[0] == NEIGHBORS
+    )
+    assert neighbor_call.kwargs["ids"] == ["1907.07374"]
+    # The title paper, then its citation neighbours, then the keyword matches.
+    assert facts_ids(driver) == [
+        "1907.07374",
+        "1910.10045",
+        "1807.03418",
+        "2002.00001",
+    ]
+
+
+def test_retrieve_follows_citations_from_keywords_without_entities() -> None:
+    driver = driver_returning(
+        ids={FULLTEXT_INDEX: ["2002.00001"]}, neighbors=["1910.10045"]
+    )
+
+    retrieve(driver, QueryPlan(keywords="xai", follow_citations=True))
+
+    assert facts_ids(driver) == ["2002.00001", "1910.10045"]
+
+
+def test_retrieve_does_not_follow_citations_unless_asked() -> None:
+    driver = driver_returning(
+        ids={FULLTEXT_INDEX: ["2002.00001"]}, neighbors=["1910.10045"]
+    )
+
+    retrieve(driver, QueryPlan(keywords="xai"))
+
+    assert all(
+        call.args[0] != NEIGHBORS for call in driver.execute_query.call_args_list
+    )
+    assert facts_ids(driver) == ["2002.00001"]
+
+
+def test_retrieve_keeps_more_papers_when_following_citations() -> None:
+    driver = driver_returning(
+        ids={AUTHOR_INDEX: ["2401.00001"]},
+        neighbors=[f"2402.{n:05d}" for n in range(30)],
+    )
+
+    retrieve(driver, QueryPlan(authors=["A B"], follow_citations=True))
+
+    assert len(facts_ids(driver)) == MAX_WITH_CITATIONS
+
+
 def test_retrieve_skips_the_database_for_an_empty_plan() -> None:
     driver = driver_returning()
 
@@ -158,3 +229,5 @@ def test_query_plan_describe_lists_keywords_and_entities() -> None:
     plan = QueryPlan(keywords="xai", authors=["A B", "C D"], titles=["T"])
 
     assert plan.describe() == "xai | authors: A B; C D | titles: T"
+    plan.follow_citations = True
+    assert plan.describe().endswith(" | follow citations")
